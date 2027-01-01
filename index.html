@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>St. Charles, year by year</title>
+<meta name="claude:search" content="An interactive 3D history map of downtown St. Charles, Illinois, with 63 landmarks and historic houses. Take a flyover, ride a trolley tour that stops so you can look at each place, hunt for eight hidden things, see old postcards and the 1923 fire insurance map, and switch the animation style between toy town, pop-up book, ink sketch, old film and 1923 map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Federo&family=Figtree:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--marble:#efc7ba;--pale:#f9e6de;--ink:#2d1420;--soft:#6a4450;--river:#1c5552;--bronze:#8a4a17}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--marble);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);overflow:hidden}
+aside{order:-1;background:var(--pale);overflow-y:auto;padding:26px 24px 20px;display:flex;flex-direction:column;gap:16px}
+aside>*{flex:none}
+h1{font:400 42px/1.02 Federo,Georgia,serif;margin:0;text-wrap:balance}
+h2{font:400 29px/1.08 Federo,Georgia,serif;margin:0 0 4px;text-wrap:balance}
+p{margin:0}
+#story .meta{color:var(--bronze);font-weight:700}
+#story p+p{margin-top:10px}
+#story{min-height:250px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:0;border-radius:6px;background:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--river);outline-offset:2px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{background:var(--river);color:#fff;padding:0 16px;font-weight:700}
+.acts button.alt{background:none;color:var(--river);box-shadow:inset 0 0 0 2px var(--river)}
+ul{list-style:none;margin:0;padding:0}
+.pl button{width:100%;display:flex;gap:12px;text-align:left;align-items:center;padding:4px 8px}
+.pl button:hover{background:#f2d3c8}
+.pl button[aria-pressed=true]{background:var(--ink);color:#fff}
+.pl b{width:46px;flex:none;font-variant-numeric:tabular-nums;font-weight:700}
+.pl .later{opacity:.55}
+small{font-size:13.5px;line-height:1.45;color:var(--soft);display:block}
+small a{color:var(--river)}
+main{position:relative;height:100%;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels span{position:absolute;left:0;top:0;background:var(--ink);color:#fff;font-size:13px;font-weight:500;line-height:1;padding:5px 8px;border-radius:4px;white-space:nowrap;transition:opacity .2s}
+#labels span.on{background:var(--bronze);font-weight:700}
+#time{position:absolute;left:20px;right:20px;bottom:18px;background:var(--ink);color:#fff;border-radius:10px;padding:12px 18px 12px;display:grid;grid-template-columns:auto 118px minmax(0,1fr);gap:4px 16px;align-items:center}
+#play{background:var(--marble);color:var(--ink);font-weight:700;padding:0 16px;min-width:84px}
+#yr{font:400 44px/1 Federo,Georgia,serif;font-variant-numeric:tabular-nums}
+#slide{width:100%;height:44px;accent-color:#f0a98f;margin:0}
+#event{grid-column:1/-1;min-height:24px;font-size:15px}
+#top{position:absolute;left:20px;right:20px;top:18px;pointer-events:none;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+#do{display:flex;gap:8px;max-width:100%;overflow-x:auto;scrollbar-width:none;pointer-events:auto;padding:3px}
+#do button{flex:none;background:var(--pale);font-weight:700;padding:0 16px;white-space:nowrap}
+#do button:hover{background:#fff}#do button[aria-pressed=true]{background:var(--river);color:#fff}
+#do button:focus-visible{outline-offset:-1px}
+#card{pointer-events:auto;width:min(370px,100%);background:var(--pale);border-radius:10px;padding:16px 18px;max-height:46vh;overflow:auto}
+#card[hidden]{display:none}
+#card h2{font-size:25px}#card p{font-size:15.5px}#card .meta{color:var(--bronze);font-weight:700}
+#card .acts{margin-top:12px}#card .acts button{padding:0 14px}
+#card.in{animation:in .45s both}@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.film #labels{opacity:.0}.film #do,.film #play{display:none}.film #time{grid-template-columns:118px minmax(0,1fr)}.film #top{top:auto;bottom:128px}.film #card{width:min(600px,100%)}.film #card:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:start}.film #card h2,.film #card p{grid-column:1}.film #card .acts{grid-column:2;grid-row:1/span 2;margin:0;align-self:center}#labels{transition:opacity .4s}
+h3{font:400 22px/1.1 Federo,Georgia,serif;margin:14px 0 4px;padding:0 8px}
+#lookl{flex:none;display:flex;align-items:center;gap:8px;background:var(--river);color:#fff;border-radius:6px;padding-left:14px;font-weight:700;min-height:44px}
+#look{font:inherit;color:var(--ink);background:var(--pale);border:0;border-radius:4px;min-height:36px;margin-right:4px;padding:0 6px}#look:focus-visible{outline:3px solid var(--ink)}
+#do button:disabled{opacity:.45;cursor:default}
+#card .near{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}#card .near button{min-height:40px;padding:4px 11px;box-shadow:inset 0 0 0 1.5px var(--river);color:var(--river);font-size:14.5px;font-weight:500}#card .near+.acts{position:sticky;bottom:-16px;background:var(--pale);padding:10px 0 14px;margin-bottom:-14px}.st-film #card .near+.acts{background:#150d07}#card .near .seen{background:var(--river);color:#fff}
+#print{position:absolute;right:22px;bottom:134px;width:250px;background:#fffdf6;color:#2d1420;padding:9px 9px 7px;border-radius:2px;box-shadow:0 8px 22px #0005;rotate:2.5deg;text-align:left;font-size:13px;line-height:1.3;z-index:2}
+#print[hidden]{display:none}#print img{display:block;width:100%;height:150px;object-fit:cover;margin-bottom:6px}#print.in{animation:drop .6s both cubic-bezier(.2,1.3,.5,1)}
+@keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(-14deg) scale(1.15)}}
+#big{border:0;border-radius:8px;padding:16px;max-width:min(980px,94vw);max-height:94vh;background:#fffdf6;color:#2d1420}#big::backdrop{background:#140a0ecc}
+#big img{display:block;max-width:100%;max-height:66vh;margin:0 auto 12px}#big small{margin:4px 0 12px;color:#6a4450}
+#top,#time{z-index:3}#grain,#iris{position:absolute;inset:0;pointer-events:none;display:none}
+.st-pop{--marble:#8fcdc6;--pale:#fff6e2;--ink:#23323f;--soft:#4d5b66;--river:#b0403a;--bronze:#a4362f}
+.st-ink{--marble:#f6f2e6;--pale:#fffdf6;--ink:#1d2433;--soft:#4a5162;--river:#1f3f6e;--bronze:#9c3327}
+.st-film{--marble:#c9b28d;--pale:#e8d9ba;--ink:#241810;--soft:#54402d;--river:#5d3f1f;--bronze:#74430f}
+.st-map{--marble:#ece4cf;--pale:#faf5e6;--ink:#1c1b1a;--soft:#55504a;--river:#225f80;--bronze:#a3344c}
+.st-ink aside{border-right:2px solid var(--ink)}.st-map aside{border-right:3px double var(--ink)}
+.st-film canvas{filter:sepia(1) contrast(1.1) brightness(.78) saturate(.7)}
+.st-film #grain{display:block;inset:-80px;opacity:.34;mix-blend-mode:overlay;animation:grain .7s steps(6) infinite}
+.st-film #iris{display:block;background:radial-gradient(ellipse at 50% 46%,#0000 52%,#1a0f07b0 100%);animation:flick 2.3s steps(9) infinite}
+.st-film #iris.cut{background:radial-gradient(circle at 50% 46%,#0000 var(--r),#120a05 calc(var(--r) + 1%));animation:iris 1s both}
+@property --r{syntax:'<percentage>';inherits:false;initial-value:90%}
+@keyframes iris{0%{--r:80%}45%,55%{--r:0%}100%{--r:80%}}
+@keyframes grain{20%{transform:translate(-40px,30px)}40%{transform:translate(50px,-20px)}60%{transform:translate(-20px,-50px)}80%{transform:translate(30px,55px)}}
+@keyframes flick{0%,40%,70%{opacity:1}20%{opacity:.82}55%{opacity:.9}85%{opacity:.76}}
+.st-film #card{background:#150d07;color:#f3e6ca;outline:3px double #cdb68c;outline-offset:-9px;padding:22px 24px;border-radius:2px;text-align:center}.st-film #card .meta{color:#e0bb7a}.st-film #card .acts,.st-film #card .near{justify-content:center}.st-film #card button{color:#f3e6ca;box-shadow:inset 0 0 0 1.5px #cdb68c}.st-film #card .seen{background:#7b5a2c}
+.st-ink #card,.st-map #card,.st-ink #do button,.st-map #do button{box-shadow:0 0 0 1.5px var(--ink)}
+@media(max-width:820px){#print{width:132px;bottom:130px;right:12px;padding:5px 5px 4px;font-size:11.5px}#print img{height:78px;margin-bottom:3px}#big{padding:10px}}
+@media(prefers-reduced-motion:reduce){#print.in,.st-film #grain,.st-film #iris,.st-film #iris.cut{animation:none}}
+@media(prefers-reduced-motion:reduce){#card.in{animation:none}}
+#msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+@media(max-width:820px){
+ html,body{height:auto}body{display:block;overflow:auto}
+ main{height:78vh;min-height:520px}#top{left:10px;right:10px;top:10px}#card{padding:12px 14px;max-height:34vh}#card h2{font-size:21px}#card p{font-size:14.5px;line-height:1.42}#card .acts{margin-top:8px}aside{overflow:visible;padding:20px 16px}
+ h1{font-size:34px}#time{left:10px;right:10px;bottom:10px;padding:10px 12px;grid-template-columns:auto 84px minmax(0,1fr);gap:2px 10px}
+ #yr{font-size:32px}#play{min-width:70px;padding:0 10px}#event{font-size:14px;min-height:42px}#story{min-height:0}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+ <canvas id="c" aria-label="3D model of downtown St. Charles. Use the list of places to explore without the model."></canvas>
+ <div id="labels" aria-hidden="true"></div>
+ <div id="top"><div id="do" role="group" aria-label="Things to do"><label id="lookl">Look <select id="look"><option value="toy">Toy town</option><option value="pop">Pop-up book</option><option value="ink">Ink sketch</option><option value="film">Old film</option><option value="map">1923 map</option></select></label><button id="fly">Flyover</button><button id="ride">Trolley tour</button><button id="hunt">Treasure hunt</button><button id="dusk" aria-pressed="false">Evening</button></div>
+ <section id="card" aria-live="polite" hidden></section></div>
+ <div id="grain" aria-hidden="true"></div><div id="iris" aria-hidden="true"></div>
+ <button id="print" hidden><img alt=""><span></span></button>
+ <p id="msg">Building the town…</p>
+ <div id="time">
+  <button id="play">Play</button><output id="yr" for="slide">2026</output>
+  <input id="slide" type="range" min="1834" max="2026" value="2026" aria-label="Year">
+  <p id="event" aria-live="off"></p>
+ </div>
+</main>
+<aside>
+ <h1>St. Charles, year by year</h1>
+ <div id="story"></div>
+ <div class="acts"><button id="tour">Take the tour</button><button id="home" class="alt">Whole town</button></div>
+ <div><h3>Landmarks</h3><ul id="list" class="pl"></ul><h3>Houses</h3><ul id="homes" class="pl"></ul></div>
+ <small>A concept model, not an official museum product. It is not to scale: buildings are simplified and placed by street address. Plain pale buildings are stand-ins for the rest of the town. Houses with no known date appear from 1880. Facts come mainly from the St. Charles History Museum’s <a href="https://www.stcmuseum.org/historicwalkingtour">Historic Walking Tour</a>, the city’s <a href="https://www.stcharlesil.gov/files/assets/city/v/1/docs/planning/historic-preservation/millington-historic-district-nomination_for-website.pdf">historic district records</a> and the public library’s historic buildings pages. Old pictures: the 1923 Sanborn map from the Library of Congress, and postcards from Wikimedia Commons, all marked public domain there. Many of the houses are private homes, so please enjoy them from the sidewalk.</small>
+</aside>
+<dialog id="big"><img alt=""><p></p><small></small><div class="acts"><button id="bigx">Close</button><button id="bign" class="alt">Next picture</button></div></dialog>
+<script type="module">
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NOW=2026;
+// Places. x runs west to east, z runs north to south, Main Street is z = 0. Edit the words here.
+const P=[
+{id:'bridge',n:'Main Street Bridge',y:1836,a:'Main Street at the Fox River',x:0,z:0,h:5,k:'bridge',t:['The first bridge over the Fox River went up here in 1836. Ice and spring thaws destroyed the early ones several times, and seven spans have stood on this spot. The latest dates from 1997.','It was rebuilt and widened in 1927 for the opening of Hotel Baker. Four bronze foxes have watched over it ever since.']},
+{id:'college',n:'Franklin Medical College',y:1836,a:'102 East Main Street',x:24,z:-7,h:8,k:'store',c:'#c98f72',w:7,t:['Ira Minard built this as his company store. In 1842 Dr. George W. Richards opened a medical school inside. The museum calls it the first in Illinois.','It closed in 1849 after a riot over the robbing of a Sycamore woman’s grave.']},
+{id:'hunt',hs:1,n:'Hunt House',y:1836,a:'304 Cedar Avenue',x:61,z:-27,h:7,k:'house',c:'#a84f3c',t:['Bela T. Hunt, one of the first settlers, built his home from local brick made at what is now Baker Memorial Park. Most neighbors were still building with logs and lumber.','Sources differ on the date. The public library says 1836, others say 1841.']},
+{id:'minard',n:'Minard Hall',y:1845,a:'201 East Main Street',x:42,z:7,h:9,k:'store',c:'#b9785c',w:7,t:['This was the town’s first opera house, with concerts, plays and political speeches. The museum dates it to the 1840s.','William and Alonzo Barry kept a law office here. It is believed that Abraham Lincoln visited them.']},
+{id:'beith',hs:1,n:'Beith House',y:1850,a:'8 Indiana Street',x:-13,z:45,h:6,k:'house',c:'#a59c8c',t:['William Beith, a stonemason from Scotland, built this house for his family between 1845 and 1850.','It is one of the only riverstone houses of its time left in St. Charles, and it still overlooks the water.']},
+{id:'butler',n:'Butler-Pratt Building',y:1850,a:'103 West Main Street',x:-12,z:7,h:9,k:'store',c:'#d3a06f',w:6,t:['Dewitt Clinton Pratt built this around 1850 and made daguerreotype portraits here.','In 1884 tightrope walkers crossed Main Street from this building to Minard’s Mill, where Hotel Baker stands now. Set the year to 1884 to see them.']},
+{id:'patrick',n:'Old St. Patrick Church',y:1851,a:'18 North 4th Street',x:-69,z:-14,h:13,k:'church',c:'#cbb79c',t:['The first Roman Catholic church in St. Charles served its parish until 1912, then held school classrooms until 1950.','It reopened as the Old Church Inn restaurant. The steeple came down in 2009.']},
+{id:'wing',hs:1,n:'Wing House',y:1853,a:'105 North 2nd Avenue',x:42,z:-27,h:7,k:'house',c:'#e9e2d2',t:['Orrin Webster ran a livery stable here in the 1850s. Clinton Wing, the city’s second mayor, bought the house near the end of the Civil War.','Marilou Kelly founded Town House Books here in 1974.']},
+{id:'klink',n:'Klink’s Wagon Shop',y:1866,e:1916,a:'301 West Main Street',x:-51,z:7,h:8,k:'house',c:'#8b5a3c',t:['Louis Klink came from Württemberg, Germany, in 1854. His shop had a blacksmith on the ground floor and a ramp for rolling finished wagons down to the street.','It stood for about 50 years before a new building replaced it.']},
+{id:'osgood',n:'Osgood Building',y:1896,a:'11 to 15 East Main Street',x:13,z:7,h:10,k:'store',c:'#a4543f',w:9,t:['Fire destroyed this block in 1895. Frank Osgood, Bela T. Hunt and Levi Morse rebuilt it the next year.','It later served as a station for the electric trains that ran down Main Street.']},
+{id:'bank95',n:'Bank Building',y:1895,a:'107 West Main Street',x:-20,z:7,h:9,k:'bank',c:'#cdbfa8',w:6,t:['A shoemaker, a clothing store and a jeweler were among the first tenants.','The St. Charles National Bank was here from 1902 to 1926, then moved across the street into a grander home.']},
+{id:'trolley',n:'The trolley line',y:1896,e:1937,a:'Main Street',x:66,z:0,h:5,k:'none',t:['Electric trolleys began running down Main Street in 1896. By 1910 trains connected St. Charles with Chicago.','The line linked Aurora, Geneva, St. Charles and Elgin. The last car ran on October 31, 1937.']},
+{id:'gartner',n:'Gartner’s Bakery',y:1905,a:'203 West Main Street',x:-34,z:7,h:9,k:'store',c:'#c76b4d',w:7,t:['Joseph Gartner, an immigrant from Germany, built this for his bakery and candy shop.','People came for five-cent dishes of ice cream and 25-cent Sunday dinners.']},
+{id:'library',n:'Carnegie Library',y:1908,a:'1 South 6th Avenue',x:101,z:9,h:8,k:'library',c:'#b46a4d',t:['Andrew Carnegie gave $12,500 of the $15,000 it cost to build.','The site had been a refuse dump and an ice rink. The library opened in December 1908.']},
+{id:'lambert',n:'Lambert Hospital',y:1913,a:'314 West Main Street',x:-59,z:-7,h:9,k:'store',c:'#d9c3a5',w:8,t:['Doctors Edith Bell Lowery Lambert and Richard Lambert built the first hospital in St. Charles.','It became the Moose Hall in 1924.']},
+{id:'arcada',n:'Arcada Theatre',y:1926,a:'105 East Main Street',x:28,z:8.5,h:12,k:'arcada',c:'#e0a76c',t:['Lester and Dellora Norris fell for Spanish buildings on trips to California and Florida. Elmer Behrns designed them a theatre with 1,000 seats.','The tall sign was added in 1943. Since 2017 the third floor has held a 1920s-style speakeasy.']},
+{id:'center',n:'Baker Community Center',y:1926,a:'101 South 2nd Street',x:-34,z:27,h:9,k:'tudor',c:'#efe3cd',t:['Colonel Baker gave this Tudor-style center to the city in memory of his son, Henry Rockwell Baker.','It had a bowling alley and a swimming pool. In the 1960s its youth club, The Keg, was the place to be.']},
+{id:'bank',n:'St. Charles National Bank',y:1926,a:'200 West Main Street',x:-34,z:-7.5,h:10,k:'bank',c:'#ddd2c0',w:9,t:['Colonel Baker wanted the most modern and richly furnished bank of its size in the country.','According to the museum’s tour, it even had machine-gun emplacements.']},
+{id:'museum',n:'St. Charles History Museum',y:1928,a:'215 East Main Street',x:51,z:8,h:6,k:'museum',c:'#f4ead9',t:['This began as the McCornack Oil Company’s best gas station, with a canopy, two heated service bays and offices for the whole company.','It became the St. Charles History Museum in 2001. Stop in to see the real collection.']},
+{id:'hotel',n:'Hotel Baker',y:1928,a:'100 West Main Street',x:-15,z:-11,h:20,k:'hotel',c:'#b4563f',t:['Colonel Edward J. Baker opened his hotel on June 2, 1928, with 301 guests. It was meant to cost $600,000. It cost $1,250,000.','The roof has lifted so you can see the Rainbow Room. The museum’s tour calls its glowing floor the first lighted dance floor in the world. The hotel made its own electricity from the river.']},
+{id:'muni',n:'Municipal Building',y:1940,a:'2 East Main Street',x:13,z:-11,h:19,k:'muni',c:'#f4d5cb',t:['A factory burned here in 1928. Lester and Dellora Norris gave the land to the city and, with Colonel Baker, this Art Moderne landmark in pink Georgia marble.','Music from the Rainbow Room across the river once played through its loudspeakers, so people called it a singing tower.']},
+{id:'baker',n:'Baker Memorial Church',y:1954,a:'307 Cedar Avenue',x:62,z:-14,h:15,k:'stone',c:'#d8ccb4',t:['Colonel Baker built this church in memory of his parents, who were founding members of its congregation in 1836.','On September 19, 1954, the congregation walked here together from their old church.']},
+{id:'pickle',n:'Pickle Packers International',y:1962,e:2004,a:'108 East Main Street',x:33,z:-7,h:8,k:'store',c:'#7d8f4e',w:6,t:['The trade group for pickles moved to St. Charles in the early 1960s and stayed until 2004.','That made the town a Jeopardy! answer as the Pickle Capital of the World.']},
+{id:'marsden',hs:1,n:'Young-Marsden House',y:1837,c0:1,a:'606 Cedar Street',x:-107,z:-27,h:6,k:'house',c:'#dfe3d3',t:['One of the first homes in town, most likely built by Gideon Young, who laid out the west side of St. Charles. Roger Marsden, a boot and shoe maker, bought it in 1852.','The city’s landmark file describes signs of the Underground Railroad: sleeping berths, a well and a tunnel in the basement.']},
+{id:'rockwell',hs:1,n:'Rockwell House',y:1841,a:'405 East Main Street',x:82,z:8,h:7,k:'house',c:'#d8c49a',t:['Dr. Thomas Whipple built this as his home and medical office. Dr. Abel DeWolf took over the practice and added the second floor in 1856. For about 40 years he made house calls across two counties by horse or buggy.','H. T. Rockwell, postmaster and two-term mayor, lived here later. It became Yurs Funeral Home in 1950.']},
+{id:'millington',hs:1,n:'Darwin Millington Homestead',y:1843,c0:1,a:'522 West Main Street',x:-94,z:-8,h:6,k:'house',c:'#e9dcc0',t:['People called this spot Millington’s Hill. Darwin and his father, Dr. Abel Millington, built the first water-powered flour mill on this stretch of the Fox River.','Darwin gave the land for old St. Patrick Church and for what is now Lincoln Park, and helped bring a railroad branch to town in 1850.']},
+{id:'haviland',hs:1,n:'Haviland House',y:1850,c0:1,a:'314 South 6th Avenue',x:116,z:46,h:6,k:'house',c:'#a9533e',t:['A brick Italianate house, and one of the city’s official landmarks.','The Haviland name turns up across the street too: the same family is credited with building the Judd House.']},
+{id:'bowman',hs:1,n:'Bowman House',y:1852,a:'405 South 4th Street',x:-70,z:59,h:5,k:'house',c:'#cfd6c6',t:['Home of the Bowmans, who settled in St. Charles in 1845. Bowman was a banker who served on the first Board of Supervisors, then fought at the Battle of Shiloh with the 52nd Illinois Infantry.','He ran a hardware store with his neighbor John Lloyd, two doors down.']},
+{id:'weisel',hs:1,n:'Andrew Weisel House',y:1853,a:'312 North 2nd Avenue',x:43,z:-50.3,h:5,k:'house',c:'#a5573f',t:['Andrew Weisel, a stonemason from Germany, built this brick and river stone cottage for his family. He married Isabella Beith, sister of the town’s best-known mason.','He paid $110 for the lots. The hilltop spot gave them a view of the river.']},
+{id:'hubbard',hs:1,n:'Hubbard House',y:1854,a:'304 North 2nd Avenue',x:43,z:-43,h:5,k:'house',c:'#f1ead9',t:['Carpenter Joel Hubbard paid $250 for two lots, designed this Greek Revival house and built it himself. He sold it three years later for $1,000.','The Ferson, Butler and Satterlee families then kept it for more than a century, until 1963.']},
+{id:'lloyd',hs:1,n:'John Lloyd House',y:1856,a:'421 South 4th Street',x:-70,z:70.3,h:5,k:'house',c:'#d9b6a0',t:['John Lloyd arrived in the 1840s and built a sorghum mill, then a foundry, with his neighbor Bowman as partner.','His house is Gothic Revival, the style of steep gables and pointed trim.']},
+{id:'lewis',hs:1,n:'Dr. Lewis House',y:1859,c0:1,a:'19 South 5th Street',x:-87.3,z:12.5,h:6,k:'house',c:'#f3ecdd',t:['Dr. James K. Lewis, the first mayor of St. Charles, built this Greek Revival house. He practiced medicine until 1892.','His daughter Genevieve was the city’s first librarian.']},
+{id:'haines',hs:1,n:'Haines House',y:1866,a:'521 West Main Street',x:-95,z:7.3,h:6,k:'house',c:'#c9b48d',t:['Robert Haines built it. His son Charles became mayor in 1889, led the school board for 17 years and was one of the largest landowners in town.','He gave land and money for local schools, and the family name stayed on a school building.']},
+{id:'city',n:'Old City Building',y:1892,a:'15 North Riverside Avenue',x:14,z:-27.5,h:9,k:'store',w:8,c:'#a5503b',t:['The first building the city put up for its own use. Builder F. W. Alexander won the job with a bid of $5,496.','It was city hall until 1941 and housed police and fire crews until 1962.']},
+{id:'wheeler',hs:1,n:'Wheeler House',y:1895,a:'415 South 4th Street',x:-70,z:64.7,h:5,k:'house',c:'#e6d8b8',t:['James and Anna Wheeler built this Colonial Revival home.','James was a veteran of the 127th Illinois Infantry, which fought in the Civil War.']},
+{id:'horne',hs:1,n:'Horne House',y:1898,a:'411 South 2nd Street',x:-34,z:61,h:7,k:'queen',c:'#b9ccc0',t:['James B. Horne moved here from Elgin and ordered a Queen Anne design from George F. Barber’s firm in Knoxville, Tennessee.','Horne and a partner made bicycle chains, then light fixtures, then wartime supplies.']},
+{id:'judd',hs:1,n:'Judd House',y:1901,c0:1,a:'309 South 6th Avenue',x:104,z:46,h:8,k:'mission',c:'#c98a63',t:['The only Mission-style house in St. Charles. Raymond Judd was one of the country’s leading cattle dealers, and he supplied horses to the French army in the First World War.','It was later a nursing home, then sat empty and faced demolition. New owners saved it in 2015 and turned it into apartments.']},
+{id:'piano',n:'Cable Piano Factory',y:1901,e:2000,a:'410 South 1st Street',x:-17,z:64,h:12,k:'factory',c:'#a2533f',t:['At its peak more than 500 people worked here, making over 35 pianos a day. In 1902 the town got a footbridge so workers from the east side could walk across the river.','It made furniture from 1937, became the Piano Factory outlet mall in 1986 and was torn down in 2000.']},
+{id:'anderson',hs:1,n:'Anderson House',y:1909,a:'21 North 5th Street',x:-87.3,z:-15.6,h:6,k:'house',c:'#e8cfa6',t:['Simon Anderson built this for his wife Lily. He started the family business that became Colonial Ice Cream in 1901.','The house had one of the first three-car garages in town.']},
+{id:'lillibridge',hs:1,n:'Lillibridge House',y:1909,a:'407 South 5th Street',x:-88,z:61,h:6,k:'house',c:'#c4b59b',t:['Home of William and Dottie Lillibridge, in the low, wide Prairie style.','William had a share in the lumber yard and ran a company that made hammocks.']},
+{id:'hanson',hs:1,n:'Hanson House',y:1912,c0:1,a:'522 Cedar Street',x:-91,z:-27,h:6,k:'house',c:'#f0e2c8',t:['Otto Frellsen, who ran the White Front Hotel, a bowling alley and a billiard hall, bought this lot in 1905.','Thomas Hanson, the grocer behind Hanson Groceries, bought the property in 1912.']},
+{id:'howard',n:'Howard House Hotel',y:1845,c0:1,a:'117 to 123 South 3rd Street',x:-52,z:30,h:8,k:'inn',c:'#dcd0b4',t:['In 1871 a grieving guest signed in as “Mrs. May.” She was Mary Todd Lincoln, who is said to have come to see Caroline Howard, the owner’s wife and a famous local spiritualist.','Joel Witherell built the hotel in the 1840s. During the Civil War it housed soldiers of the 8th Illinois Cavalry while they trained nearby.']},
+{id:'perkins',hs:1,n:'Perkins Homestead',y:1836,a:'1107 Illinois Avenue',x:119,z:30,h:6,k:'house',c:'#efe6d2',t:['Ephraim and Sarah Perkins came from New Hampshire in 1835 and lived in a settler’s cabin until this Greek Revival house was ready the next year.','It first stood on Main Street. Around 1870 it was moved here to make way for the railroad.']},
+{id:'dearborn',hs:1,n:'Dearborn House',y:1840,a:'116 State Avenue',x:32.5,z:-43.5,h:6,k:'house',c:'#d5dcc8',t:['Nathan Dearborn learned carpentry in Boston and arrived in 1836. He helped build the first sawmill here, then used its lumber to put up the town’s first frame house.','This one is his own, in the Gothic Revival style. It stayed a home until 2000.']},
+{id:'beith1',hs:1,n:'First Beith House',y:1845,a:'713 Prairie Street',x:-118,z:57.5,h:6,k:'house',c:'#a59c8c',t:['Stonemason William Beith built this small house first, soon after he came from Scotland in 1843.','Five years later he built a larger version by the river, now the Beith House museum.']},
+{id:'furnald',hs:1,n:'Furnald House',y:1880,u:1,a:'213 South 5th Street',x:-88,z:46,h:6,k:'house',c:'#d9cfb2',t:['Home of James Perkins Furnald, a well-known tailor who came to town in 1845 and served as a lieutenant in the local Light Guards.','The city survey dates it to 1900, but Furnald was born in 1813, so the house may well be older.']},
+{id:'evison',hs:1,n:'Evison-Ferson-Satterlee House',y:1883,c0:1,a:'214 Chestnut Avenue',x:50.3,z:-46,h:6,k:'house',c:'#a3674c',t:['This house started out as a barn. It belonged to Tom Evison, a Civil War veteran, and then to George Ferson’s feed business by the train depot.','Later the Ferson family had the whole barn moved here, next to the family home, and turned it into a house.']},
+{id:'davis',hs:1,n:'Alice Davis House',y:1893,a:'633 Geneva Road',x:-53,z:69,h:6,k:'queen',c:'#cbb8cf',t:['Clifton Davis, a railroad engineer, moved his family into this Queen Anne house in 1893.','His daughter Alice gave her life to teaching, and a local grade school was named for her.']},
+{id:'lane',hs:1,n:'Emma Durant Lane House',y:1898,a:'403 South 6th Street',x:-107,z:67,h:6,k:'queen',c:'#c8d3dc',t:['Emma Lane was a schoolteacher, a doctor’s widow and the daughter of early settlers. She kept a detailed diary of daily life in Victorian St. Charles.','Otto Frellsen, who ran the White Front Hotel, lived here later.']},
+{id:'miller',hs:1,n:'Jessie Miller House',y:1900,c0:1,a:'423 South 7th Street',x:-118.5,z:68,h:6,k:'queen',c:'#e3d0b4',t:['One of four houses on this block that Charles Miller built for members of his family.','Miller was a Civil War sergeant who later became Kane County Clerk. People called him Colonel.']},
+{id:'beckstrom',hs:1,n:'Beckstrom House',y:1904,c0:1,a:'521 Indiana Street',x:-97,z:60,h:6,k:'house',c:'#e9dfc6',t:['A Victorian house with fish-scale shingles, turned porch columns and carved brackets.','We know how it looks but not yet who the Beckstroms were. If you do, tell the history museum.']},
+{id:'goodell',hs:1,n:'E. F. Goodell House',y:1916,c0:1,a:'506 North 2nd Avenue',x:43,z:-61.5,h:6,k:'house',c:'#d8c7a0',t:['A Prairie-style house that looks out over Pottawatomie Park.','It is an official city landmark. We have not found the Goodell family’s story yet.']},
+{id:'andresen',hs:1,n:'Andresen Cottage',y:1920,c0:1,a:'70 Horne Street',x:-54.5,z:60,h:6,k:'house',c:'#b7c4a3',t:['Thomas Burke built this Craftsman bungalow in the 1920s for August and Kathryn Andresen.','August rode into Chicago to work as a clerk for the city’s streetcar company until shortly before he died in 1935.']},
+{id:'carlson',hs:1,n:'Carlson House',y:1930,c0:1,a:'325 South 6th Street',x:-107,z:59.3,h:6,k:'house',c:'#d2bda2',t:['Fritz and Mary Carlson’s Prairie-style home. Fritz sold clothes and shoes for men and boys.','They lost it to foreclosure in 1937, during the Depression. The Lencionis, the family behind the Blue Goose grocery store, lived here from 1950 to 1977.']},
+{id:'zook',hs:1,n:'Zook House',y:1935,a:'317 Fulton Avenue',x:62,z:-65.5,h:6,k:'house',c:'#f2ece0',t:['R. Harold Zook designed this Colonial Revival cottage for Mrs. Frank King. A few years later he designed the Municipal Building.','Zook liked to sign his work with a spider web. There is a tiny one in this house.']},
+{id:'welch',hs:1,n:'George Welch House',y:1880,u:1,a:'406 South 3rd Avenue',x:61.5,z:62.5,h:6,k:'house',c:'#c9d2c6',t:['An official city landmark. We have not found its story yet.','If you know who lived here, the history museum would love to hear it.']},
+{id:'poole',hs:1,n:'Poole House',y:1880,u:1,a:'108 State Avenue',x:25.5,z:-43.5,h:6,k:'house',c:'#e6d3bd',t:['An official city landmark. We have not found its story yet.','If you know who lived here, the history museum would love to hear it.']},
+{id:'chamberlain',hs:1,n:'Chamberlain House',y:1880,u:1,a:'304 State Avenue',x:62,z:-44,h:6,k:'house',c:'#dfd6c9',t:['An official city landmark. We have not found its story yet.','If you know who lived here, the history museum would love to hear it.']},
+{id:'sinton',hs:1,n:'Sinton-Anderson House',y:1880,u:1,a:'628 North 2nd Avenue',x:43,z:-69.3,h:6,k:'house',c:'#cdbfae',t:['An official city landmark. We have not found its story yet.','If you know who lived here, the history museum would love to hear it.']},
+{id:'england',hs:1,n:'John and Eva England House',y:1880,u:1,a:'819 North 5th Avenue',x:98.5,z:-66,h:6,k:'house',c:'#dccbb6',t:['An official city landmark. We have not found its story yet.','If you know who lived here, the history museum would love to hear it.']},
+{id:'berg',hs:1,n:'J. A. Berg House',y:1880,u:1,a:'408 Walnut Street',x:-73,z:13.6,h:6,k:'house',c:'#d7c9a8',t:['An official city landmark. We have not found its story yet.','If you know who lived here, the history museum would love to hear it.']},
+{id:'gates',hs:1,n:'Gates Estate',y:1880,u:1,a:'217 South 2nd Street',x:-35,z:46,h:6,k:'house',c:'#e8ddc8',t:['An official city landmark. We have not found its story yet.','If you know who lived here, the history museum would love to hear it.']},
+{id:'ayers',hs:1,n:'Jesse Ayers House',y:1880,u:1,a:'411 South 1st Street',x:-21.8,z:48.3,h:6,k:'house',c:'#d0c1a6',t:['An official city landmark. We have not found its story yet.','If you know who lived here, the history museum would love to hear it.']}
+];
+const EV=[[1834,'Evan Shelby and William Franklin settle the east bank and call it Charleston.'],[1836,'The first bridge crosses the Fox River.'],[1839,'Another Illinois town already has the name, so Charleston becomes St. Charles.'],[1842,'A medical school opens on Main Street.'],[1849,'The medical school closes after a riot.'],[1871,'Mary Todd Lincoln checks in to the Howard House as Mrs. May.'],[1874,'St. Charles holds its first election for mayor.'],[1884,'Tightrope walkers cross above Main Street.'],[1895,'Fire destroys a block of East Main Street.'],[1896,'Electric trolleys start running down Main Street.'],[1901,'The Cable Piano Company opens a factory by the river.'],[1908,'The Carnegie library opens.'],[1913,'The town gets its first hospital.'],[1918,'The old mill burns. Its site becomes a dump until Hotel Baker.'],[1926,'The Arcada Theatre opens its doors.'],[1927,'A wider bridge is built, guarded by four bronze foxes.'],[1928,'Hotel Baker opens with 301 guests.'],[1933,'The St. Charles Historical Society is founded.'],[1937,'The last trolley runs on October 31.'],[1940,'The Municipal Building opens in pink Georgia marble.'],[1954,'A congregation walks to its new church on Cedar Avenue.'],[1962,'The pickle industry sets up its headquarters here.'],[1997,'The newest Main Street bridge is finished.'],[2001,'The History Museum moves into an old gas station.']];
+
+let R;
+try{R=new T.WebGLRenderer({canvas:$('c'),antialias:true})}catch(e){$('msg').textContent='This browser can’t show the 3D model. You can still read every story in the list.'}
+const S=new T.Scene(), sky='#efc7ba';S.background=new T.Color(sky);S.fog=new T.Fog(sky,170,330);
+const cam=new T.PerspectiveCamera(36,1,1,600), ctl=R&&new OrbitControls(cam,$('c'));
+if(R){R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
+ ctl.enableDamping=!still;ctl.dampingFactor=.07;ctl.maxPolarAngle=1.42;ctl.minDistance=22;ctl.maxDistance=210;ctl.enablePan=true;ctl.screenSpacePanning=false}
+const hemi=new T.HemisphereLight('#fff1e8','#a98676',2.2);S.add(hemi);const C=c=>new T.Color(c),DAY=C(sky),NIGHT=C('#3b2340'),HD=C('#fff1e8'),HN=C('#9a8fd0'),SD=C('#ffe0b8'),SN=C('#8ea0ff');
+const sun=new T.DirectionalLight('#ffe0b8',3.1);sun.position.set(-70,78,60);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-125,right:125,top:95,bottom:-95,near:1,far:260});sun.shadow.bias=-.0006;sun.shadow.normalBias=.25;S.add(sun);
+
+const fillL=new T.DirectionalLight('#ffd9cf',1.15);fillL.position.set(50,45,-80);S.add(fillL);
+const mats={},M=(c,o={})=>mats[c+JSON.stringify(o)]??=new T.MeshStandardMaterial({color:c,roughness:.85,...o});
+const mesh=(g,m,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o};
+const box=(w,h,d,m,x=0,y=0,z=0)=>mesh(new T.BoxGeometry(w,h,d),typeof m=='string'?M(m):m,x,y+h/2,z);
+const cyl=(a,b,h,m,x=0,y=0,z=0,s=16)=>mesh(new T.CylinderGeometry(a,b,h,s),typeof m=='string'?M(m):m,x,y+h/2,z);
+const gable=(w,h,d,m,x=0,y=0,z=0)=>{const s=new T.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(0,h);s.closePath();const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);return mesh(g,typeof m=='string'?M(m):m,x,y,z)};
+const glass=M('#ffdf9a',{emissive:'#ffb347',emissiveIntensity:.55,roughness:.4}),dark=M('#3a2a30');
+// rows of windows on the front (+z) and back (-z) of a block
+function win(g,w,h,d,cols,rows,y0=1.2,m=glass,ox=0,oz=0){const ww=w/cols*.45,hh=(h-y0)/rows*.5;for(const s of[1,-1])for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const o=box(ww,hh,.12,m,ox-w/2+w/cols*(c+.5),y0+(h-y0)/rows*(r+.22),oz+s*(d/2+.02));o.castShadow=false;g.add(o)}}
+const sign=(txt,w,h,bg,fg,vert)=>{const c=document.createElement('canvas');c.width=vert?96:512;c.height=vert?512:96;const k=c.getContext('2d');k.fillStyle=bg;k.fillRect(0,0,c.width,c.height);k.fillStyle=fg;k.textAlign='center';k.textBaseline='middle';k.font='bold 62px Federo, Georgia';if(vert)[...txt].forEach((l,i)=>k.fillText(l,48,512/txt.length*(i+.55)));else k.fillText(txt,256,50,490);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return new T.MeshStandardMaterial({map:t,emissive:'#fff',emissiveMap:t,emissiveIntensity:.5})};
+
+const B={ // each builder faces +z
+none:()=>{},
+store(g,p){const w=p.w||7,h=p.h;g.add(box(w,h,8,p.c),box(w+.5,.5,8.5,'#efe0cf',0,h-.7),box(w-.8,.4,7.2,'#5b454a',0,h));win(g,w,h-1,8,3,Math.round(h/3.4),3.3);g.add(box(w-1,2.2,.15,glass,0,.4,4.03),box(w-.4,.25,1.4,p.id=='pickle'?'#3f6b35':'#1c5552',0,2.9,4.6))},
+bank(g,p){const w=p.w,h=p.h;g.add(box(w,h,8,p.c),box(w+.8,.8,8.8,'#f6efe2',0,h),box(w+.6,.5,9.6,'#f6efe2',0,0));for(let i=0;i<4;i++)g.add(cyl(.38,.42,h-1.3,'#fbf5ea',-w/2+w/3*i*.9+w*.05,.5,4.4));win(g,w,h-1,8,3,2,1.2)},
+house(g,p){const r=p.id=='beith'?'#5a4a48':'#54363a';g.add(box(8,4.6,6.5,p.c));const q=gable(7.3,2.8,8.8,r,0,4.6);q.rotation.y=Math.PI/2;g.add(q,box(1,2.6,1,'#7a4436',2.6,5.3,-.6),box(1.1,2.2,.2,dark,0,0,3.27));win(g,8,4.6,6.5,4,2,.5)},
+church(g,p){const r=gable(7.4,4.4,13,'#54363a',0,5.2);g.add(box(6.6,5.2,12,p.c),r,box(3.2,9,3.2,p.c,0,0,6.6));for(const s of[1,-1])for(let i=0;i<4;i++)g.add(box(.15,2.6,1,glass,s*3.34,1.5,-4+i*2.5));const st=new T.Group();st.add(mesh(new T.ConeGeometry(2.3,6.5,4),M('#54363a'),0,12.2,6.6));st.children[0].rotation.y=Math.PI/4;g.add(st);g.userData.steeple=st;g.add(box(1.4,2.6,.2,dark,0,0,8.22))},
+stone(g,p){B.church(g,p);g.scale.setScalar(.86)},
+library(g,p){g.add(box(12,1,9,'#e8dac6'),box(11,6,8,p.c,0,1),box(12,.8,9,'#f1e6d5',0,7),box(4.6,.9,2,'#f1e6d5',0,6.2,4.8),gable(5,1.6,2,'#f1e6d5',0,7.1,4.8));for(const x of[-1.8,-.7,.7,1.8])g.add(cyl(.28,.32,5.2,'#fbf5ea',x,1,5.3));for(let i=0;i<3;i++)g.add(box(4.6-.1*i,.33,.8,'#e8dac6',0,i*.33,7.3-i*.6));win(g,11,6,8,5,1,2)},
+arcada(g,p){g.add(box(12,9.6,11,p.c),box(5,2,1,'#f2cf9c',0,9.6,5),mesh(new T.CylinderGeometry(2.5,2.5,1,20,1,false,Math.PI/2,Math.PI),M('#f2cf9c'),0,11.6,5),box(13,.7,1.6,'#a24c33',0,9.05,5.4));g.children[2].rotation.x=-Math.PI/2;g.children[2].rotation.y=0;
+ for(let i=0;i<5;i++){g.add(box(1.1,2.5,.2,glass,-4.4+i*2.2,5.4,5.55),cyl(.55,.55,.2,glass,-4.4+i*2.2,7.8,5.55));const a=g.children.at(-1);a.rotation.x=Math.PI/2;a.castShadow=false}
+ g.add(box(6.4,1,2.6,sign('ARCADA',0,0,'#7b1f2b','#ffe9c2'),0,3.1,6.6));const v=box(.5,6.4,1.5,sign('ARCADA',0,0,'#7b1f2b','#ffe9c2',1),4.9,4.4,6.5);g.add(v);g.userData.blade=v;g.add(box(9,2.3,.15,glass,0,.3,5.56));for(let i=0;i<4;i++)for(const y of[2,5.6])g.add(box(1,1.6,.12,glass,-4+i*2.7,y,-5.55))},
+tudor(g,p){g.add(box(15,4.4,9,'#9a5a44'),box(15.3,2.8,9.3,p.c,0,4.4));const q=gable(10.4,4.2,16,'#5b3a38',0,7.2);q.rotation.y=Math.PI/2;g.add(q);for(const x of[-4,4]){g.add(box(4.6,7.2,1.4,p.c,x,0,5),gable(5.2,3.6,1.8,'#5b3a38',x,7.2,5),gable(4.4,3,.2,p.c,x,7.2,5.95));for(const k of[-1.6,0,1.6])g.add(box(.25,3,.1,dark,x+k,4.3,5.75));g.add(box(4.6,.25,.1,dark,x,5.9,5.76))}win(g,15,4.4,9,6,1,1.2)},
+museum(g,p){g.add(box(11,4.6,6,p.c,0,0,-1.5),box(11.6,.5,6.6,'#a24c33',0,4.6,-1.5),box(7,.5,5,'#a24c33',0,4,4));for(const x of[-2.9,2.9])g.add(box(.6,4,.6,p.c,x,0,5.8));for(const x of[-.8,.8])g.add(cyl(.32,.4,1.8,'#c23b2c',x,0,4.6),mesh(new T.SphereGeometry(.38,14,10),glass,x,2.2,4.6));for(const x of[-4,4])g.add(box(2.1,3,.15,'#1c5552',x,0,1.55));g.add(box(3.4,2,.15,glass,0,1,1.55),g.userData.now=box(6.4,1,.2,sign('HISTORY MUSEUM',0,0,'#2d1420','#f9e6de'),0,4,6.55),g.userData.then=box(6.4,1,.2,sign('McCORNACK OIL CO.',0,0,'#a31f2b','#fff3dc'),0,4,6.55))},
+hotel(g,p){const b=p.c,s='#efdcc2';g.add(box(15,13.5,8,b,-1,0,1),box(15.6,1.5,8.6,s,-1,0,1),box(15.5,.7,8.5,s,-1,13.2,1));const q=gable(8.6,2.6,15.4,'#6f3a30',-1,13.9,1);q.rotation.y=Math.PI/2;g.add(q);win(g,15,13,8,7,4,2.2,glass,-1,1);
+ g.add(box(4.6,18,4.6,b,5.4,0,3.2),box(5.2,.7,5.2,s,5.4,17.6,3.2));const t=mesh(new T.ConeGeometry(3.9,4.2,4),M('#6f3a30'),5.4,20.4,3.2);t.rotation.y=Math.PI/4;g.add(t);for(const y of[4,8,12])g.add(box(1.4,2,.2,glass,5.4,y,5.52));g.add(box(3.2,2.2,.3,glass,5.4,15,5.5));
+ // Rainbow Room wing, with a roof that lifts
+ const wg=new T.Group();wg.position.set(-1,0,-8.2);const wall=new T.Mesh(new T.CylinderGeometry(5.6,5.6,4.4,40,1,true),new T.MeshStandardMaterial({color:b,side:T.DoubleSide,roughness:.85}));wall.scale.x=1.35;wall.position.y=2.2;wall.castShadow=wall.receiveShadow=true;
+ const fl=new T.Group(),hues=[];for(let r=0;r<5;r++){const m=new T.MeshStandardMaterial({color:'#222',emissive:new T.Color().setHSL(r/5,.9,.55),emissiveIntensity:1});hues.push(m);const o=new T.Mesh(new T.RingGeometry(r*1.05,(r+1)*1.05-.06,40),m);o.rotation.x=-Math.PI/2;o.position.y=3;o.scale.set(1.35,1,1);fl.add(o)}
+ const roof=new T.Mesh(new T.SphereGeometry(5.9,36,12,0,Math.PI*2,0,Math.PI/2),M('#6f3a30'));roof.scale.set(1.35,.38,1);roof.position.y=4.3;roof.castShadow=true;wg.add(wall,fl,roof);g.add(wg);g.userData.roof=roof;g.userData.hues=hues},
+muni(g,p){const c=p.c,s='#fff0ea';g.add(box(17,5.4,9,c,0),box(17.3,.5,9.3,s,0,5.4),box(10,8.4,7,c),box(10.3,.45,7.3,s,0,8.4),cyl(3,3.2,7,c,0,8.6,0,8),cyl(3.2,3.2,.5,s,0,15.4,0,8),cyl(2.2,2.5,2.2,c,0,15.9,0,8),cyl(.2,1.9,1.4,s,0,18.1,0,8));for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;const o=box(.7,5,.15,glass,Math.sin(a)*2.93,9.5,Math.cos(a)*2.93);o.rotation.y=a;g.add(o)}win(g,17,5.2,9,8,1,1);win(g,10,8.2,7,5,1,5.8)},
+inn(g,p){g.add(box(10,7,7,p.c),box(7,6.2,5,p.c,0,0,-5));const q=gable(7.8,2.8,10.8,'#54363a',0,7);q.rotation.y=Math.PI/2;g.add(q,box(10.6,.25,2.2,'#f3ead9',0,3.5,4.5),box(10.6,.25,2.2,'#f3ead9',0,6.6,4.5),box(10.4,.5,.12,'#f3ead9',0,4.3,5.5));for(const x of[-5,-2.5,0,2.5,5])g.add(box(.25,6.7,.25,'#f3ead9',x,0,5.45));win(g,10,6.8,7,5,2,.7)},
+queen(g,p){B.house(g,p);g.add(cyl(1.7,1.7,6.2,p.c,3.6,0,2.6),mesh(new T.ConeGeometry(2.2,3.2,16),M('#54363a'),3.6,7.8,2.6),box(6.4,.3,2,'#f3ead9',-.8,2.7,4.1));for(const x of[-3.6,-1.6,1])g.add(box(.2,2.7,.2,'#f3ead9',x,0,4.9))},
+mission(g,p){g.add(box(9.5,6.6,7,p.c),box(10.3,.5,7.8,'#a24c33',0,6.6),box(4,8.4,1,p.c,0,0,3.5));const a=mesh(new T.CylinderGeometry(2,2,1,20,1,false,0,Math.PI),M(p.c),0,8.4,3.5);a.rotation.set(Math.PI/2,Math.PI/2,0,'XYZ');a.rotation.set(0,0,0);a.geometry.rotateY(-Math.PI/2);a.geometry.rotateX(Math.PI/2);a.geometry.rotateZ(Math.PI);g.add(a,box(1.2,2.4,.2,dark,0,0,4.03));win(g,9.5,6.4,7,4,2,.8)},
+factory(g,p){g.rotation.y=0;g.add(box(13,10,11,p.c),box(13.4,.5,11.4,'#e2c9b4',0,10),box(4,13,4,p.c,-4,0,0),cyl(.7,1,17,'#8a4636',4.5,0,-2));win(g,13,9.6,11,6,3,1);for(const s of[1,-1])for(let i=0;i<9;i++){const o=box(.12,1.7,1.4,glass,s*6.53,1.6+3*(i%3),-3.4+3.4*Math.floor(i/3));o.castShadow=false;g.add(o)}},
+bridge(g){const L=18,o=new T.Group(),n=new T.Group();o.add(box(L,.5,6,'#7c5942',0,.4));for(const z of[-3,3]){o.add(box(L,.25,.25,'#5d4030',0,2,z));for(let i=-4;i<=4;i++)o.add(box(.25,1.6,.25,'#5d4030',i*2.1,.5,z))}for(const x of[-4,4])o.add(box(.8,2,6.4,'#6b6560',x,-1.4));
+ n.add(box(L,.8,7.6,'#dccab5',0,.1));for(const z of[-3.9,3.9]){n.add(box(L,1.1,.5,'#efe2d0',0,.8,z));for(const x of[-7.6,7.6])n.add(box(1.4,2.2,1.4,'#efe2d0',x,.1,z),fox(x,2.3,z))}for(const x of[-4.5,0,4.5])n.add(box(1.3,2.2,8,'#cdb9a3',x,-1.9));g.add(o,n);g.userData.old=o;g.userData.neu=n}};
+function fox(x,y,z){const f=new T.Group(),m=M('#8f5523',{metalness:.75,roughness:.35});f.add(mesh(new T.SphereGeometry(.45,12,10),m,0,.5),mesh(new T.ConeGeometry(.5,1.2,10),m,0,.6),mesh(new T.SphereGeometry(.3,12,10),m,0,1.35),mesh(new T.ConeGeometry(.13,.5,8),m,0,1.3,.35),mesh(new T.ConeGeometry(.11,.32,6),m,.16,1.7),mesh(new T.ConeGeometry(.11,.32,6),m,-.16,1.7),mesh(new T.ConeGeometry(.2,1.1,8),m,-.5,.3));f.children[3].rotation.x=Math.PI/2;f.children[6].rotation.z=1.2;f.position.set(x,y,z);return f}
+
+// Ground, river, streets
+const town=new T.Group();S.add(town);
+const bank=x=>Math.sin(x*.045)*3+Math.sin(x*.11+1)*1;      // gentle bends, straight at Main Street
+const edge=(z,s)=>s*8+(bank(z)-bank(0))*Math.min(1,Math.abs(z)/22);
+function land(s){const a=new T.Shape(),far=s*126;a.moveTo(far,-74);for(let z=-74;z<=74;z+=2)a.lineTo(edge(z,s),z);a.lineTo(far,74);a.closePath();const g=new T.ExtrudeGeometry(a,{depth:5,bevelEnabled:false});g.rotateX(Math.PI/2);const m=mesh(g,[M('#a9b184'),M('#b98a78')],0,0,0);m.castShadow=false;return m}
+town.add(land(1),land(-1));
+const wg=new T.PlaneGeometry(40,148,26,96);wg.rotateX(-Math.PI/2);const water=mesh(wg,new T.MeshStandardMaterial({color:'#35736c',roughness:.5,metalness:.05}),0,-1.7,0);water.castShadow=false;town.add(water,box(252,3,148,'#8c6254',0,-8));
+const road=(w,d,x,z)=>{const o=box(w,.1,d,'#d9b8a8',x,.01,z);o.castShadow=false;town.add(o)};
+const ns=[20,38,56,74,92,110,-28,-46,-64,-82,-100];
+for(const s of[1,-1]){road(117.5,5.4,s*67,0)}
+for(const x of ns)road(3,146,x,0);
+for(const z of[-20.5,20,37,54,-38,-55])for(const s of[1,-1]){const e=Math.max(11,Math.abs(edge(z,s))+2);road(126-e,3,s*(e+126)/2,z)}
+
+// Landmarks
+const pick=[],SC={perkins:0.72,dearborn:0.68,beith1:0.66,furnald:0.72,evison:0.58,davis:0.72,lane:0.66,miller:0.66,beckstrom:0.58,goodell:0.7,andresen:0.58,carlson:0.66,zook:0.66,welch:0.72,poole:0.66,chamberlain:0.72,sinton:0.66,england:0.7,berg:0.62,gates:0.85,ayers:0.56,marsden:.8,rockwell:.9,millington:.8,haviland:.8,bowman:.68,weisel:.72,hubbard:.72,lloyd:.68,lewis:.72,haines:.72,wheeler:.68,horne:.85,judd:.85,anderson:.68,lillibridge:.8,hanson:.8};
+for(const p of P){const g=new T.Group();B[p.k](g,p);g.position.set(p.x,0,p.z);if(p.z>1&&p.k!='none'&&p.id!='beith')g.rotation.y=Math.PI;if(p.id=='beith')g.rotation.y=Math.PI/2;if(p.id=='patrick')g.rotation.y=Math.PI/2;if(p.id=='library')g.rotation.y=Math.PI;const face={dearborn:0,evison:0,furnald:1,davis:0,lane:1,miller:1,carlson:1,goodell:-1,welch:-1,sinton:-1,england:1,gates:1,ayers:-1,howard:1,weisel:-1,hubbard:-1,bowman:1,wheeler:1,lloyd:1,lewis:1,anderson:1,lillibridge:1,horne:1,judd:1,haviland:-1}[p.id];if(face!=null)g.rotation.y=face*Math.PI/2;if(p.id=='piano')g.rotation.y=0;p.g=g;p.s=0;g.traverse(o=>{if(o.isMesh){o.userData.p=p;pick.push(o)}});p.s0=p.hs&&SC[p.id]||1;town.add(g)}
+// Arcada, museum and other south-side fronts face Main Street (north), so the opening view looks from the north-west river bend
+// Stand-in buildings and trees, placed by a fixed pattern so the town is the same every time
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const fill=[],free=(x,z,r)=>!P.some(p=>p.k!='none'&&Math.abs(p.x-x)<r+(p.k=='hotel'||p.k=='muni'?11:p.hs?4.6:7.5)&&Math.abs(p.z-z)<r+(p.k=='hotel'?11:p.hs?4.6:7.5))&&!ns.some(s=>Math.abs(s-x)<r+1.8)&&![0,-20.5,20,37,54,-38,-55].some(s=>Math.abs(s-z)<r+(s?1.9:3.2))&&Math.abs(x)>Math.abs(edge(z,Math.sign(x)))+r+1.5&&!fill.some(f=>Math.hypot(f.x-x,f.z-z)<r+f.r+.5);
+for(let i=0;i<5200&&fill.length<190;i++){const x=(rnd()*2-1)*118,z=(rnd()*2-1)*68,near=Math.hypot(x/1.7,z*1.1),shop=Math.abs(z)<12&&Math.abs(x)<66,r=shop?3.1:2.6;if(!free(x,z,r))continue;
+ const y=Math.round(1836+near*.95+rnd()*38),g=new T.Group(),c=['#f3ddd1','#ecd2c4','#f6e6da'][i%3];
+ if(shop){const h=4.5+rnd()*3;g.add(box(5.6,h,5.6,c),box(5.9,.35,5.9,'#dcb9a8',0,h))}else{g.add(box(4.2,2.6,3.6,c));const q=gable(4.4,1.8,4.7,'#c99f90',0,2.6);q.rotation.y=Math.PI/2;g.add(q);g.rotation.y=rnd()<.5?0:Math.PI/2}
+ g.position.set(x,0,z);g.traverse(o=>{if(o.isMesh){o.userData.f=g;pick.push(o)}});town.add(g);fill.push({x,z,r,y:Math.min(y,1985),g,s:0})}
+const tr=[],tg=new T.IcosahedronGeometry(1.5,1),tt=new T.CylinderGeometry(.22,.3,1.4,6);
+for(let i=0;i<3000&&tr.length<330;i++){const x=(rnd()*2-1)*123,z=(rnd()*2-1)*72;if(free(x,z,1)&&!tr.some(t=>Math.hypot(t[0]-x,t[1]-z)<2.2))tr.push([x,z,.7+rnd()*.75])}
+const I1=new T.InstancedMesh(tg,M('#77895a'),tr.length),I2=new T.InstancedMesh(tt,M('#6d4a3c'),tr.length),mx=new T.Matrix4(),co=new T.Color();
+tr.forEach(([x,z,s],i)=>{mx.makeScale(s,s*1.15,s).setPosition(x,1.4*s+s*1.1,z);I1.setMatrixAt(i,mx);I1.setColorAt(i,co.set(['#ffffff','#e8d9a8','#f0b890','#dfe6c4'][i%4]));mx.makeScale(s,s,s).setPosition(x,.7*s,z);I2.setMatrixAt(i,mx)});I1.castShadow=I2.castShadow=true;town.add(I1,I2);
+// The old mill on the Hotel Baker site, and the 1884 tightrope
+const mill=new T.Group();mill.add(box(9,8,8,'#9b7358'));const mr=gable(9.4,3.4,10,'#54363a',0,8);mill.add(mr);win(mill,9,8,8,3,3,1);const wheel=new T.Group();wheel.add(mesh(new T.TorusGeometry(2.6,.3,8,24),M('#5d4030')));for(let i=0;i<6;i++){const b=box(.3,5.2,1,'#5d4030',0,-2.6);const h=new T.Group();h.add(b);h.rotation.z=i*Math.PI/6;wheel.add(h)}wheel.rotation.y=Math.PI/2;wheel.position.set(5.2,1,0);mill.add(wheel);mill.position.set(-14,0,-10);town.add(mill);
+const rope=new T.Group();rope.add(box(.14,.14,14,'#2d1420',-12.5,9.2,-.5));const man=new T.Group();man.add(cyl(.22,.35,1.3,'#b3232f'),mesh(new T.SphereGeometry(.3,10,8),M('#f0c9a8'),0,1.6),box(4.6,.1,.1,'#2d1420',0,.9));man.position.set(-12.5,9.35,0);rope.add(man);town.add(rope);
+// Traffic
+const trol=new T.Group();trol.add(box(8,2.5,2.5,'#1c5552',0,.6),box(8.2,.9,2.56,glass,0,1.7),box(7.4,.5,2.1,'#efe2d0',0,3.1),box(.1,1.7,.1,dark,0,3.5));trol.traverse(o=>{if(o.isMesh){o.userData.p=P.find(p=>p.id=='trolley');pick.push(o)}});town.add(trol);
+const rails=new T.Group();for(const z of[-.8,.8])rails.add(box(236,.06,.14,'#6b5a58',0,.95,z));town.add(rails);
+const wag=new T.Group();wag.add(box(2.6,.9,1.5,'#8b5a3c',0,.7),box(1.9,1.2,.7,'#5b3a2c',2.7,.7),box(.6,.9,.5,'#5b3a2c',3.7,1.6));for(const x of[-.9,.9])for(const z of[-.85,.85]){const w=mesh(new T.TorusGeometry(.5,.1,6,14),M('#3a2a30'),x,.6,z);wag.add(w)}town.add(wag);
+const cars=['#b3232f','#f9e6de','#2d1420','#d98b3a'].map((c,i)=>{const g=new T.Group();g.add(box(3,.8,1.5,c,0,.35),box(1.6,.7,1.3,glass,-.1,1.1));town.add(g);return g});
+const deck=x=>Math.abs(x)<9.5?.95:.95*Math.max(0,1-(Math.abs(x)-9.5)/5);
+rails.children.forEach(r=>r.position.y=.12);
+
+// State
+let cutId=0,cutN=0,lift=0,film=null,hunt=null,tour=null,tour0=null,style='toy',dusk=0,duskOn=false,spin=false,year=NOW,sel=null,playing=false,goal=null,tourI=-1,acc=0;
+const labs=P.map(p=>{const s=document.createElement('span');s.textContent=p.n;s.style.opacity=0;$('labels').append(s);p.l=s;return s});
+const alive=p=>year>=p.y&&year<(p.e??9999);
+const evAt=y=>EV.reduce((a,e)=>e[0]<=y?e:a,EV[0]);
+function setYear(y,drag){year=Math.max(1834,Math.min(NOW,y));const r=Math.round(year);$('yr').textContent=r;if(!drag)$('slide').value=r;const e=evAt(r);$('event').textContent=r==NOW&&!playing?'Today. Slide back to watch the town un-build itself.':(e[0]==r?'':e[0]+': ')+e[1];
+ P.forEach(p=>p.b.classList.toggle('later',!alive(p)))}
+function story(p){const s=$('story');s.replaceChildren();const h=document.createElement('h2'),m=document.createElement('p');
+ if(!p){h.textContent='Watch a river town grow up';s.append(h);for(const t of['Drag to turn the model. Slide the year, or press Play, and each landmark rises in the year it was built.','Pick a building to read its story, or start with the flyover.']){const e=document.createElement('p');e.textContent=t;s.append(e)}return}
+ h.textContent=p.n;m.className='meta';m.textContent=(p.id=='butler'||p.id=='minard'||p.id=='pickle'||p.id=='hunt'?'About ':p.c0?'About ':'')+(p.u?'Build date not found':p.y)+(p.e?' to '+(p.id=='klink'?'about ':'')+p.e:'')+', '+p.a;s.append(h,m);for(const t of p.t){const e=document.createElement('p');e.textContent=t;s.append(e)}}
+function select(p,fly=true){stop();sel=p;story(p);show(hunt?null:p);if(p&&!tour&&!hunt&&innerWidth<=820)card(p.n,p.t[0],[['Close',shut,1]],$('story').querySelector('.meta').textContent);else if(!tour&&!hunt)shut();P.forEach(q=>{q.b.setAttribute('aria-pressed',q==p);q.l.classList.toggle('on',q==p)});if(!p)return;
+ if(!alive(p)){playing=false;btn();setYear(year<p.y?p.y:p.e-1)}
+ if(fly)view(p)}
+const wide=()=>$('c').clientWidth/$('c').clientHeight;
+function view(p){const south=p.z>1&&p.id!='beith',k=p.id=='hotel'?62:p.id=='muni'||p.id=='trolley'?60:p.id=='bridge'?46:p.hs?33:p.id=='piano'?56:44,f=Math.max(1,1.15/wide()),d=k*f;
+ const a=p.id=='hotel'?2.55:p.id=='beith'?1.15:p.hs||p.id=='howard'?p.g.rotation.y+.55:south?Math.PI-.5:-.45,el=p.id=='hotel'||p.id=='howard'?.8:.44;const t=new T.Vector3(p.x,p.h*.38,p.id=='hotel'?p.z-3:p.z);go(t,new T.Vector3(t.x+Math.sin(a)*Math.cos(el)*d,t.y+Math.sin(el)*d,t.z+Math.cos(a)*Math.cos(el)*d))}
+function whole(now){const f=Math.max(1,Math.min(1.45,1.35/wide()));go(new T.Vector3(3,wide()<1?2:-4,2),new T.Vector3(-36*f,60*f,92*f).multiplyScalar(wide()<1?.86:1.08),now)}
+function go(t,c,now){if(!ctl)return;spin=false;if(!now&&!still&&style=='film'){const i=$('iris');goal=null;i.classList.remove('cut');void i.offsetWidth;i.classList.add('cut');const my=cutN=++cutId;setTimeout(()=>{if(my!=cutId||film)return;ctl.target.copy(t);cam.position.copy(c);ctl.update();spin=!!sel},480);setTimeout(()=>{if(my==cutId)i.classList.remove('cut')},1010);return}if(now||still){ctl.target.copy(t);cam.position.copy(c);ctl.update();goal=null}else{const d=ctl.target.distanceTo(t)+cam.position.distanceTo(c)*.5;goal={t,c,t0:ctl.target.clone(),c0:cam.position.clone(),k:0,d:Math.min(3.4,1.3+d/70),up:Math.min(style=='map'?46:20,d*(style=='map'?.42:.16))}}}
+const btn=()=>$('play').textContent=playing?'Pause':'Play';
+
+// List
+[...P].sort((a,b)=>a.y-b.y).forEach(p=>{const li=document.createElement('li'),b=document.createElement('button'),y=document.createElement('b');y.textContent=p.u?'?':p.y;b.append(y,p.n);b.onclick=()=>{done();tourI=-1;$('tour').textContent='Take the tour';select(p);if(innerWidth<=820)scrollTo({top:0,behavior:still?'auto':'smooth'})};p.b=b;li.append(b);$(p.hs?'homes':'list').append(li)});
+$('slide').oninput=e=>{stop();playing=false;btn();setYear(+e.target.value,true)};
+$('play').onclick=()=>{stop();playing=!playing;if(playing&&year>=NOW-.5)setYear(1834);btn();setYear(year)};
+const TOUR=['bridge','college','butler','osgood','arcada','bank','museum','hotel','muni','baker'];
+$('tour').onclick=()=>{done();playing=false;btn();tourI=(tourI+1)%TOUR.length;if(!tourI)setYear(NOW);select(P.find(p=>p.id==TOUR[tourI]));$('tour').textContent=tourI==TOUR.length-1?'Start again':'Next stop'};
+$('home').onclick=()=>{done();if(duskOn)dim(false);setYear(NOW);tourI=-1;$('tour').textContent='Take the tour';select(null);whole()};
+// Click a building (a drag is not a click)
+let dn=null;const ray=new T.Raycaster();
+$('c').addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];goal=null;spin=false});
+$('c').addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const r=$('c').getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);if(film)return;const h=ray.intersectObjects(pick.filter(o=>o.userData.f?o.userData.f.visible:alive(o.userData.p)))[0];if(hunt&&seek(h))return;if(hunt||!h)return;if(tour){if(h.object.userData.p&&h.object.userData.p.id!='trolley')look(h.object.userData.p);return}if(h.object.userData.f){select(null);card('A stand-in house','This pale house fills in the neighborhood until someone adds its story. Do you know who lived in a house like this one? The history museum would love to hear it.',[['Close',shut,1]])}else select(h.object.userData.p)});
+
+// Cards, evening and fireworks
+function card(t,x,acts=[],meta){const c=$('card');c.replaceChildren();c.hidden=false;const h=document.createElement('h2');h.textContent=t;c.append(h);if(meta){const m=document.createElement('p');m.className='meta';m.textContent=meta;c.append(m)}if(x){const p=document.createElement('p');p.textContent=x;c.append(p)}
+ if(acts.length){const d=document.createElement('div');d.className='acts';for(const[l,f,alt]of acts){const b=document.createElement('button');b.textContent=l;if(alt)b.className='alt';b.onclick=f;d.append(b)}c.append(d)}c.scrollTop=0;c.classList.remove('in');void c.offsetWidth;c.classList.add('in')}
+function shut(){$('card').hidden=true}
+function dim(on){if(on&&(style=='ink'||style=='map'))return;duskOn=on;$('dusk').setAttribute('aria-pressed',on)}
+function stop(){if(film){film=null;show(null);ctl.enabled=true;document.body.classList.remove('film');shut()}}
+function done(){stop();hunt=tour=null;shut();show(null);$('hunt').setAttribute('aria-pressed',false)}
+$('dusk').onclick=()=>dim(!duskOn);
+const NF=420,fp=new Float32Array(NF*3).fill(-500),fc=new Float32Array(NF*3),fv=[],fg=new T.BufferGeometry();fg.setAttribute('position',new T.BufferAttribute(fp,3));fg.setAttribute('color',new T.BufferAttribute(fc,3));
+const fw=new T.Points(fg,new T.PointsMaterial({size:1.5,vertexColors:true,transparent:true,depthWrite:false,fog:false}));fw.frustumCulled=false;fw.visible=false;S.add(fw);let bursts=0,nextB=0,slot=0;
+function party(n=9){if(still)return;bursts=n;nextB=.3;fw.visible=true}
+function boom(dt){if(!fw.visible)return;nextB-=dt;if(bursts>0&&nextB<0){bursts--;nextB=.55;const c=new T.Color().setHSL(Math.random(),.9,.68),x=(Math.random()-.5)*34,y=34+Math.random()*12,z=-16+Math.random()*26;for(let i=0;i<70;i++){const k=slot*70+i,a=Math.random()*6.283,u=Math.random()*2-1,q=Math.sqrt(1-u*u),s=8+Math.random()*4;fp.set([x,y,z],k*3);fv[k]=[q*Math.cos(a)*s,u*s,q*Math.sin(a)*s,1,c]}slot=(slot+1)%6}
+ let any=bursts>0;for(let k=0;k<NF;k++){const f=fv[k];if(!f||f[3]<=0)continue;any=true;f[3]-=dt*.5;f[1]-=dt*5;for(let j=0;j<3;j++)fp[k*3+j]+=f[j]*dt;const l=Math.max(0,f[3]);fc.set([f[4].r*l*1.6,f[4].g*l*1.6,f[4].b*l*1.6],k*3);if(f[3]<=0)fp[k*3+1]=-500}
+ fg.attributes.position.needsUpdate=fg.attributes.color.needsUpdate=true;if(!any)fw.visible=false}
+
+// Flyover: the camera crosses the town while two centuries go by. Each row is camera, target, year, title, words.
+const LEG=5.6,SHOTS=[
+[[0,15,92],[0,0,40],1834,'1834','A few settlers stop on the east bank of the Fox River and call their village Charleston.'],
+[[2,9,48],[-3,4,0],1851,'The river does the work','Bridges come and go with the ice. Water turns the mill wheel on the west bank.'],
+[[-34,24,40],[-66,5,-4],1866,'Houses climb the west hill','A mayor, a doctor, a miller and a boot maker all build homes up here.'],
+[[-112,26,26],[-76,4,-6],1896,'Trolleys on Main Street','In 1896 electric cars start running down Main Street.'],
+[[-62,15,1],[-22,6,0],1926,'The boom years','Colonel Baker builds a bank and a community center. The Arcada opens on the east side.'],
+[[9,36,-46],[-15,7,-14],1929,'Hotel Baker','The roof comes off to show the Rainbow Room, where people danced on colored light.'],
+[[6,23,19],[13,11,-11],1940,'A tower in pink marble','Dance music from the hotel once played from this tower across the river.'],
+[[37,18,-22],[28,6,8],1946,'The Arcada Theatre','The tall sign went up in 1943. Its lights still pull people down Main Street.'],
+[[84,24,10],[62,7,-20],1958,'Cedar Avenue','In 1954 a whole congregation walked together from its old church to this new one.'],
+[[74,40,70],[14,3,2],1990,'The town fills in','The last trolley is long gone. Cars take over, and new streets reach past the old ones.'],
+[[-38,58,96],[-2,2,0],2026,'St. Charles today','That was 192 years in about a minute. Pick any building to hear more.']];
+const c3=i=>new T.CatmullRomCurve3(SHOTS.map(s=>new T.Vector3(...s[i])),false,'catmullrom',.5),camC=c3(0),tgtC=c3(1);
+function roll(f){done();playing=false;btn();select(null);goal=null;spin=false;ctl.enabled=false;film=f;document.body.classList.add('film');if(innerWidth<=820)scrollTo({top:0})}
+$('fly').onclick=()=>{let u=0,at=-1,N=SHOTS.length-1,hold=0;dim(false);
+ const end=()=>{const q=film;stop();setYear(NOW);if(q){card('That was the flyover',SHOTS[N][4],[['See it again',()=>$('fly').click()],['Trolley tour',()=>$('ride').click(),1],['Close',()=>{shut();dim(false)},1]])}};
+ const say=i=>{const s=SHOTS[i];at=i;film.roof=i==5;show(i==5?{id:'hotel'}:i==6?{id:'muni'}:null);if(i==N){dim(true);party()}card(s[3],s[4],still?[[i==N?'Finish':'Next',()=>{if(i==N)end();else jump(i+1)}],['Stop',()=>{stop();whole()},1]]:[['Skip',()=>{stop();dim(false);setYear(NOW);whole()},1]])};
+ const jump=i=>{cam.position.set(...SHOTS[i][0]);ctl.target.set(...SHOTS[i][1]);setYear(SHOTS[i][2]);say(i)};
+ if(still){roll({step(){}});jump(0);return}
+ const t0=ctl.target.clone(),p0=cam.position.clone();let intro=0;setYear(1834);
+ roll({step(dt){if(intro<1){intro=Math.min(1,intro+dt/2.4);const e=ease(intro);cam.position.lerpVectors(p0,camC.getPoint(0),e);ctl.target.lerpVectors(t0,tgtC.getPoint(0),e);if(at<0&&intro>.5)say(0);return}
+  if(u<N){u=Math.min(N,u+dt/LEG);const wdF=Math.max(1,1.05/wide());camC.getPoint(u/N,cam.position);tgtC.getPoint(u/N,ctl.target);if(wdF>1)cam.position.sub(ctl.target).multiplyScalar(Math.min(1.45,wdF)).add(ctl.target);const i=Math.floor(u),k=u-i;setYear(i<N?SHOTS[i][2]+(SHOTS[i+1][2]-SHOTS[i][2])*k:NOW);const j=Math.round(u-.12);if(j>at)say(j)}
+  else if((hold+=dt)>5)end()}})};
+
+// Trolley tour. The car stops at eight corners, and every place on the map belongs to one of them.
+const STOPS=[[-100,-76,'The west hill','Fifth and Sixth Streets. A mayor, a doctor, a diary keeper and a boot maker all lived up here.'],[-66,-56,'Fourth Street','An old stone church, the first hospital and a row of neighbors who went into business together.'],[-44,-27,'Second and Third Streets','A wagon shop, a bakery, a bank and the hotel where Mrs. Lincoln stayed under another name.'],[-15,-9,'The west bank','Hotel Baker and the piano factory, both built where the river did the work.'],[9,29,'The river and First Avenue','Over the bridge, past the foxes, to City Hall and the Arcada.'],[43,56,'Second Avenue','The museum, a pickle headquarters and the homes up the hill.'],[70,95,'Third and Fourth Avenues','The oldest brick house in town and a church people walked to.'],[104,999,'End of the line','The library, and two big brick houses that face each other.']];
+STOPS.forEach((s,i)=>s.list=P.filter(p=>p.id!='trolley'&&p.x>(i?STOPS[i-1][1]:-999)&&p.x<=s[1]).sort((a,b)=>a.y-b.y));
+const chase=x=>[new T.Vector3(x-19,11.5+deck(x),Math.sin(x*.03)*1.6),new T.Vector3(x+13,3.6,0)];
+const leave=()=>{done();setYear(NOW);whole()};
+$('ride').onclick=()=>{done();tour={i:0,x:-118,seen:tour0??=new Set()};rideTo(0)};
+function rideTo(i){const q=tour,x0=q.x,x1=STOPS[i][0],p0=cam.position.clone(),t0=ctl.target.clone(),D=Math.max(2.6,Math.abs(x1-x0)/8);let k=0;dim(false);setYear(NOW);
+ const here=()=>{stop();tour=q;q.i=i;q.x=x1;q.at=null;stopCard()};
+ if(still){q.x=x1;const[c,t]=chase(x1);go(t,c);here();return}
+ roll({trol:x0,step(dt){k=Math.min(1,k+dt/D);this.trol=x0+(x1-x0)*ease(k);q.x=this.trol;const[c,t]=chase(this.trol),e=ease(Math.min(1,k*D/2.2));cam.position.lerpVectors(p0,c,e);if(e<1)cam.position.y+=Math.sin(e*Math.PI)*12;ctl.target.lerpVectors(t0,t,e);if(k==1)here()}});tour=q;
+ card('Next stop: '+STOPS[i][2],'',[['Get off',leave,1]])}
+function stopCard(){const q=tour,s=STOPS[q.i],n=s.list.filter(p=>q.seen.has(p.id)).length,end=q.i==STOPS.length-1;card(s[2],s[3]+' Pick a place to look at.',[[end?'Ride back to the start':'Ride on',()=>{const j=end?0:q.i+1;if(end)q.x=-118;rideTo(j)}],['Get off',leave,1]],'Stop '+(q.i+1)+' of '+STOPS.length+', '+n+' of '+s.list.length+' seen');
+ const d=document.createElement('div');d.className='near';for(const p of s.list){const b=document.createElement('button');b.textContent=p.n;if(q.seen.has(p.id))b.className='seen';b.onclick=()=>look(p);d.append(b)}$('card').insertBefore(d,$('card').querySelector('.acts'))}
+function look(p){const q=tour,L=STOPS[q.i].list;q.seen.add(p.id);setYear(NOW);select(p);tour=q;q.at=p;const nx=L[(L.indexOf(p)+1)%L.length];card(p.n,innerWidth<=820?p.t[0]:'',[['Next: '+nx.n,()=>look(nx)],['Back to the trolley',()=>{select(null);tour=q;q.at=null;setYear(NOW);const[c,t]=chase(q.x);go(t,c);stopCard()},1]],when(p))}
+
+// Treasure hunt. Each find: id, clue, answer, year shown by the hint, years it exists, position, radius, hint camera
+const FIND=[
+['Four bronze animals guard the river crossing. Tap one.','The foxes have watched the Fox River since the bridge was rebuilt in 1927.',2026,1927,9999,[[-7.6,4,3.9],[7.6,4,3.9],[-7.6,4,-3.9],[7.6,4,-3.9]],2.2,[3,15,30]],
+['Someone is walking through the air above Main Street. Which year, and where?','In 1884 tightrope walkers crossed from the Butler-Pratt Building to the mill.',1884,1883.5,1884.5,[[-12.5,10,0],[-12.5,10,-5],[-12.5,10,4]],3.2,[16,20,26]],
+['A water wheel turns where a grand hotel stands today.','The mill stood on the Hotel Baker site until it burned in 1918.',1880,1850,1918,[[-9,2,-10]],4.5,[22,16,18]],
+['Fill her up! Find two red pumps from before the museum was a museum.','McCornack Oil built its best gas station here in 1928.',1932,1928,9999,[[51,1.5,3.4]],3,[36,16,-24]],
+['A church lost its steeple in 2009. Find it while it still has one.','Old St. Patrick Church, now a restaurant without its point.',1990,1851,2009,[[-62.4,13,-14]],4.5,[-36,24,16]],
+['Which building ran on dill? Find the home of the pickle trade.','Pickle Packers International worked here until 2004.',1980,1962,2004,[[33,5,-7]],4,[46,18,20]],
+['Ivory and wool came in. More than 35 pianos a day went out.','The Cable Piano Factory opened in 1901 and came down in 2000.',1915,1901,2000,[[-17,7,64]],7.5,[10,26,92]],
+['One house hides a tunnel in its basement. It is one of the oldest in town.','The Young-Marsden House, on the far west side of Cedar Street.',1860,1837,9999,[[-107,3,-27]],4.2,[-82,18,-2]]];
+const has=f=>year>=f[3]&&year<f[4];
+$('hunt').onclick=()=>{done();tourI=-1;$('tour').textContent='Take the tour';playing=false;btn();select(null);hunt={i:0,got:0};$('hunt').setAttribute('aria-pressed',true);whole();clue();if(innerWidth<=820)scrollTo({top:0,behavior:still?'auto':'smooth'})};
+function clue(x){const f=FIND[hunt.i];card('Clue '+(hunt.i+1)+' of '+FIND.length,f[0]+(x?' '+x:''),[['Hint',()=>{setYear(f[2]);const p=f[5][0],t=new T.Vector3(...p),c=new T.Vector3(...f[7]);if(wide()<1)c.sub(t).multiplyScalar(1.3).add(t);go(t,c);clue('You are close. Tap it.')}],['Stop',()=>{done();setYear(NOW)},1]],hunt.got?hunt.got+' found so far':'Turn the town and slide the year')}
+const sp=new T.Sphere(),hp=new T.Vector3();
+function seek(h){const f=FIND[hunt.i];if(has(f)){for(const p of f[5]){sp.set(hp.set(...p),f[6]);const q=ray.ray.intersectSphere(sp,new T.Vector3());if(q&&(!h||h.distance>ray.ray.origin.distanceTo(q)-4)){hunt.got++;const last=hunt.i==FIND.length-1;
+  party(last?14:2);if(last){hunt=null;$('hunt').setAttribute('aria-pressed',false);setYear(NOW);dim(true);whole();card('You found all eight','You know this town better than most people who live in it. Enjoy the fireworks.',[['Play again',()=>$('hunt').click()],['Close',()=>{done();dim(false);setYear(NOW)},1]])}else card('Found it!',f[1],[['Next clue',()=>{hunt.i++;clue()}],['Stop',()=>{done();setYear(NOW)},1]],hunt.got+' of '+FIND.length);return true}}}
+ if(h&&$('card').querySelector('h2').textContent.startsWith('Clue'))clue(has(f)?'Not that one. Keep looking.':'Not that one. Try another year, too.');return true}
+
+// Old pictures: postcards and pieces of the 1923 Sanborn fire insurance map
+const SAN='Sanborn Map Company, April 1923. Library of Congress, public domain.',KEY=' Yellow is wood, pink is brick, blue is stone.',
+M1=(f,c)=>['img/m-'+f+'.jpg',c+KEY,SAN],PIC={
+hotel:[['img/hotel-1942.jpg','Hotel Baker on a 1942 postcard, with the dam beside it.','Curt Teich and Company, 1942. Newberry Library via Wikimedia Commons, marked public domain.'],['img/hotel-color.jpg','Hotel Baker from across the river, on a later color postcard.','Photo by John Freeman, Freeman Studios. St. Charles History Museum via Wikimedia Commons, marked public domain.'],M1('dam','Main Street and the dam in 1923. Hotel Baker went up five years later on the empty ground at the river’s edge.')],
+muni:[['img/cityhall-1952.jpg','City Hall on a linen postcard from about 1952.','Curt Teich for Aero Distributing. Wikimedia Commons, marked public domain.'],M1('muni','The same corner in 1923, when it held a light fixture factory and a brass foundry.')],
+bridge:[M1('dam','The concrete bridge in 1923, 225 feet long, four years before the foxes arrived.')],
+city:[M1('city','The City Building in 1923, sharing its block with the electric plant, the water works and the jail.')],
+piano:[M1('piano','The piano factory in 1923. Look for the mill room, the drying kilns and the iron footbridge at the top right.')],
+judd:[M1('judd','In 1923 this brick house had a whole city block to itself.')],haviland:[M1('haviland','The block across from the Judd House in 1923.')],
+patrick:[M1('4th','The church in 1923, marked “old” and “not used.” The city hospital is around the corner.')],lambert:[M1('4th','The hospital in 1923, around the corner from the old church.')],
+butler:[M1('westmain','The south side of West Main Street in 1923.')],bank95:[M1('westmain','The bank in 1923, in the middle of a row of stone storefronts.')],
+bank:[M1('block45','The 200 block of West Main in 1923. Garages, a bowling alley and a laundry stood where the new bank was about to go.')],gartner:[M1('block44','The south side of the block in 1923.')],center:[M1('block44','The block in 1923, before the community center. The Congregational Church is at the bottom right.')],
+klink:[M1('block49','The corner in 1923, after a new building replaced the wagon shop.')],osgood:[M1('osgood','The block in 1923, with a bank, a hall upstairs, a drug store and the telephone exchange.')],
+arcada:[M1('mainst','East Main Street in 1923, three years before the Arcada. A smaller movie house was already on the block.')],minard:[M1('mainst','The corner of East Main and Second Avenue in 1923.')],museum:[M1('mainst','East Main in 1923. A house still stood where the gas station, now the museum, was built.')],
+college:[M1('block1','The north side of East Main in 1923. By then there was a movie house on the block.')],pickle:[M1('block1','The north side of East Main in 1923, long before the pickle trade moved in.')],
+hunt:[M1('hunt','The corner of Cedar and Third in 1923. The brick house at the lower left is the Hunt House.')],wing:[M1('cedar2','Cedar and Second Avenue in 1923.')],
+poole:[M1('state1','The 100 block of State Avenue in 1923.')],dearborn:[M1('state1','The 100 block of State Avenue in 1923.')],chamberlain:[M1('state3','The 300 block of State Avenue in 1923.')],
+trolley:[['img/town-1923.jpg','The whole town in 1923, when about 5,000 people lived here.',SAN]]};
+let pics=null,pi=0;const when=p=>$('story').querySelector('.meta')?.textContent;
+function show(p){pics=p&&PIC[p.id];const b=$('print');b.hidden=!pics;if(!pics)return;const q=pics[0];b.querySelector('img').src=q[0];b.querySelector('span').textContent=q[0].includes('/m-')||p.id=='trolley'?'The 1923 map':'Old postcard';b.setAttribute('aria-label','Enlarge old picture: '+q[1]);b.classList.remove('in');void b.offsetWidth;b.classList.add('in')}
+const bigger=()=>{const q=pics[pi],d=$('big'),m=d.querySelector('img');m.src=q[0];m.alt=q[1];if(q[0].includes('/m-'))m.style.width='min(620px,100%)';else m.style.width='';d.querySelector('p').textContent=q[1];d.querySelector('small').textContent=q[2];$('bign').hidden=pics.length<2};
+$('print').onclick=()=>{pi=0;bigger();$('big').showModal()};$('bign').onclick=()=>{pi=(pi+1)%pics.length;bigger()};$('bigx').onclick=()=>$('big').close();$('big').onclick=e=>{if(e.target==$('big'))$('big').close()};
+
+// Looks. Each one changes the materials, the light and the way buildings arrive.
+const BRICK='hunt haviland weisel judd osgood gartner lambert piano hotel library arcada city center bank pickle minard'.split(' '),STONE='beith beith1 patrick butler bank95 college baker'.split(' '),
+tone=p=>BRICK.includes(p.id)?'#eb9bab':STONE.includes(p.id)?'#8dbbd8':p.hs||p.id=='klink'||p.id=='howard'?'#f2dc86':'#c9ad84',
+U={seed:{value:0},px:{value:1}},skins={};
+function hatch(c,map,mode){const m=new T.MeshLambertMaterial({color:c,map,side:T.DoubleSide});m.toneMapped=false;m.onBeforeCompile=q=>{q.uniforms.px=U.px;q.fragmentShader='uniform float px;\n'+q.fragmentShader.replace('#include <opaque_fragment>',`float lm=dot(outgoingLight,vec3(.333))/max(.02,dot(diffuseColor.rgb,vec3(.333)));vec2 f=gl_FragCoord.xy/px;
+ ${mode=='ink'?'outgoingLight=diffuseColor.rgb;vec3 k=vec3(.03,.05,.12);if(lm<1.12&&mod(f.x+f.y,6.)<1.)outgoingLight=mix(outgoingLight,k,.75);if(lm<.72&&mod(f.x-f.y,6.)<1.)outgoingLight=mix(outgoingLight,k,.75);':'outgoingLight=diffuseColor.rgb*(lm<.72?.76:lm<1.12?.88:1.);'}
+ #include <opaque_fragment>`)};m.customProgramCacheKey=()=>mode+!!map;return m}
+function skin(m,o,st){if(Array.isArray(m))return m.map(x=>skin(x,o,st));const p=o.userData.p,f=o.userData.f,h='#'+m.color.getHexString(),key=st+m.uuid+(st=='map'&&!m.map?(p?tone(p):f?'f':''):'');if(skins[key])return skins[key];let n;
+ if(st=='ink'){const c=m.color.clone();n=hatch(m==glass?'#fbf3d0':m.emissiveMap?'#ffffff':c.lerp(new T.Color('#fffdf4'),h=='#35736c'?.5:.58),m.map,'ink')}
+ else if(st=='map'){const G={'#a9b184':'#f7f1df','#b98a78':'#ddd0b3','#8c6254':'#cbbb98','#d9b8a8':'#fffdf4','#35736c':'#b7dcea'};n=hatch(m.map?'#ffffff':G[h]??(m==glass?'#fffaf0':m==dark?'#3a3a3a':p&&p.id!='trolley'&&p.id!='bridge'?tone(p):f?'#f6e7ab':h),m.map,'map')}
+ else{n=m.clone();const q={};n.color.getHSL(q);n.color.setHSL(q.h,Math.min(1,q.s*1.45),Math.min(.93,q.l*1.06));n.roughness=1;if(h=='#a9b184')n.color.set('#f1e3c0');if(h=='#d9b8a8')n.color.set('#fff8e6');if(h=='#35736c')n.color.set('#3f9fb4');if(m==glass)n.emissiveIntensity=.35}
+ return skins[key]=n}
+const line=new T.LineBasicMaterial({color:'#1a2030'}),inks=[];line.onBeforeCompile=q=>{q.uniforms.seed=U.seed;q.vertexShader='uniform float seed;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vec3 w=fract(sin(vec3(dot(position,vec3(12.9,78.2,37.7)),dot(position,vec3(39.3,11.1,83.1)),dot(position,vec3(73.1,52.2,9.1)))+seed)*43758.5)-.5;transformed+=w*(seed>0.?.16:0.);')};
+function outline(g){const pos=[],own=new Set(['steeple','blade','roof','now','then','old','neu'].map(k=>g.userData[k]).filter(Boolean)),inv=new T.Matrix4(),mm=new T.Matrix4(),vv=new T.Vector3();g.updateWorldMatrix(true,true);inv.copy(g.matrixWorld).invert();
+ const walk=o=>{if(o!=g&&own.has(o)){outline(o);return}if(o.isMesh&&!o.isInstancedMesh){const e=new T.EdgesGeometry(o.geometry,32),a=e.attributes.position;mm.multiplyMatrices(inv,o.matrixWorld);for(let i=0;i<a.count;i++){vv.fromBufferAttribute(a,i).applyMatrix4(mm);pos.push(vv.x,vv.y,vv.z)}e.dispose()}[...o.children].forEach(walk)};walk(g);if(!pos.length)return;
+ const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));const L=new T.LineSegments(G,line);L.raycast=()=>{};g.add(L);g.userData.line=L;inks.push(L)}
+let drawn=false;const SKY={toy:sky,pop:'#8fcdc6',ink:'#f6f2e6',film:'#d9c3a0',map:'#ece4cf'};
+function setLook(n){if(!SKY[n])n='toy';const was=style;style=n;$('look').value=n;document.body.className=document.body.className.replace(/st-\w+/g,'').trim();if(n!='toy')document.body.classList.add('st-'+n);DAY.set(SKY[n]);
+ const L=n=='ink'||n=='map'||n=='pop';if(L&&!drawn){drawn=true;const S0=[...P.map(p=>[p,p.g]),...fill.map(f=>[f,f.g])];for(const[,g]of S0){g.visible=true;const a=[g.scale.clone(),g.rotation.x];g.scale.set(1,1,1);g.rotation.x=0;outline(g);g.scale.copy(a[0]);g.rotation.x=a[1]}for(const g of[mill,trol,wag,...cars])outline(g)}
+ inks.forEach(l=>l.visible=L);line.color.set(n=='pop'?'#fffaf0':n=='map'?'#26221d':'#18203a');U.seed.value=0;
+ town.traverse(o=>{if(!o.isMesh)return;o.userData.m0??=o.material;o.material=n=='toy'||n=='film'?o.userData.m0:skin(o.userData.m0,o,n)});
+ I1.visible=I2.visible=n!='map';if(n=='ink'||n=='map')dim(false);$('dusk').disabled=n=='ink'||n=='map';
+ for(const o of[...P,...fill]){o.g.rotation.x=0;o.v=0;if(o.meshes)o.meshes.forEach(m=>m.visible=true);o.half=null;if(was!=n&&!still)o.s=Math.min(o.s,0)}
+ try{history.replaceState(null,'','#look='+n)}catch(e){}}
+$('look').onchange=e=>setLook(e.target.value);
+{const k=document.createElement('canvas');k.width=k.height=180;const x=k.getContext('2d'),d=x.createImageData(180,180);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);$('grain').style.backgroundImage='url('+k.toDataURL()+')'}
+
+function size(){const w=$('c').parentElement.clientWidth,h=$('c').parentElement.clientHeight;R.setPixelRatio(Math.min(devicePixelRatio,2));U.px.value=R.getPixelRatio();R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,v=new T.Vector3(),BIG=['hotel','muni','arcada','museum','bridge','library','patrick','baker','center','hunt','beith','bank','college'];
+let last=0,tm=0;
+let boil=0;function frame(ms){if(style=='film'&&!still&&ms-last<46)return;if(style=='ink'&&!still&&ms-boil>140){boil=ms;U.seed.value=1+Math.floor(Math.random()*40)*.37}const dt=Math.min(.05,(ms-last)/1000);last=ms;if(!still)tm+=dt;
+ if(playing){setYear(year+dt*5.5);if(year>=NOW){playing=false;btn();setYear(NOW)}}
+ if(goal){goal.k=Math.min(1,goal.k+dt/goal.d);const e=ease(goal.k);ctl.target.lerpVectors(goal.t0,goal.t,e);cam.position.lerpVectors(goal.c0,goal.c,e);cam.position.y+=Math.sin(e*Math.PI)*goal.up;if(goal.k==1){goal=null;spin=!!sel}}
+ ctl.autoRotate=spin&&!still&&!film;ctl.autoRotateSpeed=.55;if(film)film.step(dt);
+ const grow=(o,on)=>{const b=o.k=='stone'?.86:o.k&&o.s0||1;if(still)o.s=+on;else if(style=='pop'){o.v=(o.v||0)+((+on-o.s)*85-(o.v||0)*8.5)*dt;o.s+=o.v*dt;if(Math.abs(on-o.s)<.003&&Math.abs(o.v)<.02){o.s=+on;o.v=0}}else{const q=style=='ink'?2.6:style=='map'?3.2:6;o.s+=((+on)-o.s)*Math.min(1,dt*q*(1+(o.x*7%5)*.12));if(Math.abs(on-o.s)<.004)o.s=+on}
+  o.g.visible=o.s>.01;if(style=='pop'){o.g.rotation.order='YXZ';o.g.rotation.x=-(1-o.s)*1.5;o.g.scale.set(b,b,b*Math.max(.04,Math.min(1,o.s)))}
+  else if(style=='ink'&&!still){o.g.scale.set(b,b,b);const L=o.g.userData.line,half=o.s>.6;if(L)L.geometry.setDrawRange(0,o.s==1?Infinity:2*Math.floor(L.geometry.attributes.position.count/2*Math.min(1,o.s/.8)));if(half!==o.half){o.half=half;o.meshes??=(a=>{o.g.traverse(m=>m.isMesh&&a.push(m));return a})([]);o.meshes.forEach(m=>m.visible=half)}}
+  else o.g.scale.set(b,Math.max(.01,o.s)*b,b)};
+ P.forEach(p=>grow(p,alive(p)));fill.forEach(f=>grow(f,year>=f.y));
+ const br=P[0].g.userData;br.old.visible=year<1927;br.neu.visible=year>=1927;
+ P.find(p=>p.id=='patrick').g.userData.steeple.visible=year<2009;P.find(p=>p.id=='arcada').g.userData.blade.visible=year>=1943;
+ const Q=P.find(p=>p.id=='museum').g.userData;Q.now.visible=year>=2001;Q.then.visible=year<2001;
+ const H=P.find(p=>p.id=='hotel').g.userData,up=film?.roof?17:sel?.id=='hotel'?11:4.3;H.roof.position.y+=still?up-H.roof.position.y:(up-H.roof.position.y)*Math.min(1,dt*3);H.hues.forEach((m,i)=>m.emissive.setHSL((i/5+tm*.08)%1,.9,.52));
+ mill.visible=year>=1850&&year<1918;wheel.rotation.x=tm*.7;rope.visible=Math.round(year)==1884;man.position.z=Math.sin(tm*.5)*5.5-.5;
+ const run=(g,x,z,dir)=>{g.position.set(x,.1+deck(x),z);g.rotation.y=dir<0?Math.PI:0},lap=(s,o)=>((tm*s+o)%236+236)%236-118;
+ const t=P.find(p=>p.id=='trolley');trol.visible=rails.visible=alive(t)||!!tour;run(trol,tour?tour.x:sel?.id=='trolley'?t.x+Math.sin(tm*.35)*14:lap(9,60),0,1);
+ wag.visible=year<1912&&year>=1836;run(wag,lap(3.4,100),1.5,1);
+ cars.forEach((c,i)=>{c.visible=year>=1915+i*14;const d=i%2?1:-1;run(c,lap(10*d,i*57),d*1.55+(trol.visible?d*.5:0),d)});
+ const wp=wg.attributes.position;for(let i=0;i<wp.count;i++)wp.setY(i,Math.sin(wp.getX(i)*.9+tm*1.1)*.05+Math.sin(wp.getZ(i)*.55-tm*1.7)*.08);wp.needsUpdate=true;wg.computeVertexNormals();
+ dusk+=((duskOn?1:0)-dusk)*(still?1:Math.min(1,dt*1.6));const D=dusk;S.background.lerpColors(DAY,NIGHT,D);S.fog.color.copy(S.background);hemi.intensity=2.2-1.05*D;hemi.color.lerpColors(HD,HN,D);sun.intensity=3.1-2.2*D;sun.color.lerpColors(SD,SN,D);fillL.intensity=1.15-.95*D;glass.emissiveIntensity=.55+1.5*D;
+ lift+=((film?.13:innerWidth<=820&&!$('card').hidden?-.15:0)-lift)*(still?1:Math.min(1,dt*2));if(Math.abs(lift)>.001){const W=$('c').clientWidth,H=$('c').clientHeight;cam.setViewOffset(W,H,0,H*lift,W,H)}else if(cam.view?.enabled)cam.clearViewOffset();
+ boom(dt);ctl.update();R.render(S,cam);
+ // Labels: the chosen place first, then the largest, skipping any that would overlap
+ const w=$('c').clientWidth,h=$('c').clientHeight,used=[],order=[...P].sort((a,b)=>(b==sel)-(a==sel)||(BIG.indexOf(a.id)+99)%99-(BIG.indexOf(b.id)+99)%99),floor=$('time').offsetTop,cr=$('card').hidden?null:$('card').getBoundingClientRect(),mr0=$('c').getBoundingClientRect(),roofY=$('do').offsetHeight+22;
+ for(const p of order){v.set(p.id=='trolley'?trol.position.x:p.x,p.h*(p.k=='hotel'?1.18:1.05)+1,p.z).project(cam);const lw=p.w0??=p.l.offsetWidth,x=(v.x+1)/2*w-lw/2,y=(1-v.y)/2*h-26,ok=!film&&alive(p)&&(!p.hs||p==sel||cam.position.distanceTo(p.g.position)<(innerWidth<821?70:105))&&v.z<1&&x>4&&x+lw<w-4&&y>roofY&&y+24<floor-4&&!(cr&&x<cr.right-mr0.left+6&&y<cr.bottom-mr0.top+6)&&(p==sel||cam.position.distanceTo(p.g.position)<(innerWidth<821?150:190))&&!used.some(u=>x<u[0]+u[2]+6&&x+lw+6>u[0]&&Math.abs(y-u[1])<27);
+  p.l.style.opacity=ok?1:0;p.l.style.transform=`translate(${x|0}px,${y|0}px)`;if(ok)used.push([x,y,lw])}
+}
+story(null);setYear(NOW);
+if(R){$('msg').remove();size();new ResizeObserver(size).observe($('c').parentElement);whole(true);if(!still){playing=false;P.forEach(p=>p.s=0)}else P.forEach(p=>p.s=1);R.setAnimationLoop(frame);{const q=/look=(\w+)/.exec(location.hash);if(q&&q[1]!='toy')setLook(q[1])}document.fonts?.ready.then(()=>P.forEach(p=>p.w0=null))}
+window.__app={setLook,STOPS,look,PIC,get tour(){return tour},cam,ctl,P,FIND,get film(){return film},get hunt(){return hunt},select:id=>select(P.find(p=>p.id==id)),R};
+}
+</script>
+</body>
+</html>
