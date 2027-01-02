@@ -220,7 +220,7 @@ Object.assign(sun.shadow.camera,{left:-125,right:125,top:95,bottom:-95,near:1,fa
 
 const fillL=new T.DirectionalLight('#c9d8ee',.25);fillL.position.set(50,45,-80);S.add(fillL);
 // One material for the whole town. Each corner knows its surface (brick, stone, tile...), its baked shade and whether its window is lit.
-if(R){const pg=new T.PMREMGenerator(R);S.environment=pg.fromEquirectangular(envT).texture;S.environmentIntensity=.85;S.environmentRotation.y=2.2;pg.dispose()}
+if(R){const pg=new T.PMREMGenerator(R);envT.pm=pg.fromEquirectangular(envT).texture;if(!small)S.environment=envT.pm;S.environmentIntensity=.85;S.environmentRotation.y=2.2;pg.dispose()}
 const LITE=small;const TS=small?256:512,arr=(pick)=>{const t=new T.DataArrayTexture(pick,TS,TS,LN);t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=small?1:6;t.needsUpdate=true;return t};
 const U1={tA:{value:null},tB:{value:null},night:{value:0},era:{value:1},str:{value:null}};
 {const c=document.createElement('canvas');c.width=TS*5;c.height=TS;const x=c.getContext('2d',{willReadFrequently:true}),A=new Uint8Array(TS*TS*4*LN),B2=new Uint8Array(TS*TS*4*LN);for(let l=0;l<LN;l++){x.drawImage(surfI,0,l*512,2560,512,0,0,TS*5,TS);const d=x.getImageData(0,0,TS*5,TS).data,b=l*TS*TS*4;for(let y=0;y<TS;y++)for(let i=0;i<TS;i++){const k=b+((TS-1-y)*TS+i)*4,s=(y*TS*5+i)*4,g=TS*4;A[k]=d[s];A[k+1]=d[s+1];A[k+2]=d[s+2];A[k+3]=d[s+g*4];B2[k]=d[s+g];B2[k+1]=d[s+g*2];B2[k+2]=d[s+g*3];B2[k+3]=255}}U1.tA.value=arr(A);U1.tB.value=arr(B2)}
@@ -233,9 +233,9 @@ const bmat=new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=dB.b;')
  .replace('#include <metalnessmap_fragment>','float metalnessFactor=lay==10.?.55:0.;')
  .replace('#include <normal_fragment_maps>',`{vec2 uvq=vQ;${bump}vec3 nt=dB.xyz*2.-1.;nt.z=1.;if(dm>0.)normal=normalize(N0+(tt*nt.x+bb*nt.y)*inversesqrt(dm)*(lay==9.?.25:1.)*1.15);}`)
- .replace('#include <emissivemap_fragment>',`if(lay==9.&&vE.z>0.)totalEmissiveRadiance+=mix(vec3(1.,.42,.12),vec3(1.,.62,.3),vE.z/255.)*(vE.z/255.)*night*1.9;`)
+ .replace('#include <emissivemap_fragment>',`if(lay==9.&&vE.z>0.)totalEmissiveRadiance+=mix(vec3(1.,.42,.12),vec3(1.,.62,.3),vE.z/255.)*(vE.z/255.)*night*1.9;${LITE?'if(lay==9.){float gf=1.-abs(dot(normal,normalize(vViewPosition)));totalEmissiveRadiance+=vec3(.42,.52,.62)*(.10+.6*gf*gf*gf)*(1.-.85*night);}':''}`)
  .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=aoB;reflectedLight.indirectSpecular*=lay==9.?1.:aoB*aoB;')};
-const part=(n,o)=>{const m=new T.Mesh(GEO[n],bmat);m.castShadow=m.receiveShadow=true;if(o)o.add(m);return m};
+const LODS=[],part=(n,o)=>{const m=new T.Mesh(GEO[n],bmat);if(GEO[n+'~']){m.userData.hi=GEO[n];m.userData.lo=GEO[n+'~'];LODS.push(m)}m.castShadow=m.receiveShadow=true;if(o)o.add(m);return m};
 const mats={},M=(c,o={})=>mats[c+JSON.stringify(o)]??=new T.MeshStandardMaterial({color:c,roughness:.85,...o});
 const mesh=(g,m,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o};
 const box=(w,h,d,m,x=0,y=0,z=0)=>mesh(new T.BoxGeometry(w,h,d),typeof m=='string'?M(m):m,x,y+h/2,z);
@@ -523,7 +523,7 @@ function outline(g){const pos=[],own=new Set(['steeple','blade','roof','now','th
  const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));const L=new T.LineSegments(G,line);L.raycast=()=>{};g.add(L);g.userData.line=L;inks.push(L)}
 let drawn=false;const SKY={toy:sky,pop:'#8fcdc6',ink:'#f6f2e6',film:'#d9c3a0',map:'#ece4cf'};
 function setLook(n){if(!SKY[n])n='toy';const was=style;style=n;$('look').value=n;document.body.className=document.body.className.replace(/st-\w+/g,'').trim();if(n!='toy')document.body.classList.add('st-'+n);DAY.set(SKY[n]);
- const L=n=='ink'||n=='map'||n=='pop';if(L&&!drawn){drawn=true;const S0=P.map(p=>[p,p.g]);for(const f of fill){const e=GEO['f'+f.t].userData.edges??=new T.EdgesGeometry(GEO['f'+f.t],32),G=new T.BufferGeometry();G.setAttribute('position',e.attributes.position);const L=new T.LineSegments(G,line);L.raycast=()=>{};f.g.add(L);f.g.userData.line=L;inks.push(L)}for(const[,g]of S0){g.visible=true;const a=[g.scale.clone(),g.rotation.x];g.scale.set(1,1,1);g.rotation.x=0;outline(g);g.scale.copy(a[0]);g.rotation.x=a[1]}for(const g of[mill,trol,wag,...cars,...boats.map(b=>b.g)])outline(g)}
+ const L=n=='ink'||n=='map'||n=='pop';if(L&&!drawn){drawn=true;const S0=P.map(p=>[p,p.g]);for(const f of fill){const e=GEO['f'+f.t].userData.edges??=new T.EdgesGeometry(GEO['f'+f.t],32),G=new T.BufferGeometry();G.setAttribute('position',e.attributes.position);const L=new T.LineSegments(G,line);L.raycast=()=>{};f.g.add(L);f.g.userData.line=L;inks.push(L)}LODS.forEach(m=>m.geometry=m.userData.hi);for(const[,g]of S0){g.visible=true;const a=[g.scale.clone(),g.rotation.x];g.scale.set(1,1,1);g.rotation.x=0;outline(g);g.scale.copy(a[0]);g.rotation.x=a[1]}for(const g of[mill,trol,wag,...cars,...boats.map(b=>b.g)])outline(g)}
  inks.forEach(l=>l.visible=L);line.color.set(n=='pop'?'#fffaf0':n=='map'?'#26221d':'#18203a');U.seed.value=0;
  town.traverse(o=>{if(o.userData.keep&&o!=pools)o.visible=n!='ink'&&n!='map';if(!o.isMesh||o.userData.keep)return;o.userData.m0??=o.material;o.material=n=='toy'||n=='film'?o.userData.m0:skin(o.userData.m0,o,n)});
  I1.visible=I2.visible=I3.visible=I4.visible=n!='map';for(const f of fill)f.ls=-1;dome.visible=n=='toy'||n=='film';S.fog.near=dome.visible?130:170;S.fog.far=dome.visible?620:330;R.toneMappingExposure=dome.visible?1.02:1.15;if(n=='ink'||n=='map')dim(false);$('dusk').disabled=n=='ink'||n=='map';
@@ -534,14 +534,16 @@ $('look').onchange=e=>setLook(e.target.value);
 
 let comp=null,bloom=null;
 function glow(){if(comp)return;const t=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:small?2:4});comp=new EffectComposer(R,t);bloom=new UnrealBloomPass(new T.Vector2(4,4),.5,.55,.95);comp.addPass(new RenderPass(S,cam));comp.addPass(bloom);comp.addPass(new OutputPass());size()}
-let fN=0,pm=0;
+let fN=0,pm=0;const LV=new T.Vector3();
+function detail(){const real=style=='toy'||style=='film';for(const m of LODS){const near=(small?34:70)+(m.userData.p&&m.userData.p.h>11?16:0),d=m.getWorldPosition(LV).distanceTo(cam.position),now=m.geometry==m.userData.hi;m.geometry=!real||d<(now?near+4:near)?m.userData.hi:m.userData.lo}}
 function draw(ms){const gap=ms-pm;pm=ms;if(!RF.keep&&style!='film'&&gap<400){RF.slow=RF.slow*.97+gap*.03;if(++RF.n>70&&RF.slow>37&&RF.q<3){RF.q++;if(RF.q==3)I3.count=Math.min(I3.count,700),I4.visible=false;RF.n=0;RF.slow=0;size()}}
  const wet=RF.q<2&&(style=='toy'||style=='film')&&sun.shadow.map;if(wet){mirror();RF.u.rfK.value=Math.min(1,RF.u.rfK.value+.05)}else RF.u.rfK.value=Math.max(0,RF.u.rfK.value-.05);RF.u.rfW.value=tm;
- if(fN++%(RF.q>2?14:small?3:2)==0||still)R.shadowMap.needsUpdate=true;
+ if(fN%12==0)detail();if(fN++%(RF.q>2?14:small?3:2)==0||still)R.shadowMap.needsUpdate=true;
  if(dusk>.03&&RF.q<1){glow();bloom.strength=.27*dusk;comp.render()}else R.render(S,cam)}
 function size(){const w=$('c').parentElement.clientWidth,h=$('c').parentElement.clientHeight;R.setPixelRatio(Math.min(devicePixelRatio,small?1.7:2,Math.sqrt((small?[1.05,.8,.62,.45]:[9,3,1.6,1])[RF.q]*1e6/(w*h))));U.px.value=R.getPixelRatio();R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();const q=R.getPixelRatio()*(small?.45:.6);RF.rt.setSize(Math.max(64,w*q|0),Math.max(64,h*q|0));if(comp){comp.setPixelRatio(R.getPixelRatio());comp.setSize(w,h)}}
 const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,v=new T.Vector3(),BIG=['hotel','muni','arcada','museum','bridge','library','patrick','baker','center','hunt','beith','bank','college'];
 I1.renderOrder=I3.renderOrder=I4.renderOrder=1;for(const l of town.children.slice(0,2))l.children[0].renderOrder=2;water.renderOrder=3;dome.renderOrder=4;
+if(small){water.material.envMap=envT.pm;fillL.visible=false;hemi.groundColor.set('#8f8a72')}
 const SUN=new T.Vector3(-78,62,58).multiplyScalar(1.7);let last=0,tm=0;
 let boil=0,busy=0,seen=true;new IntersectionObserver(e=>{seen=e.at(-1).isIntersecting}).observe($('c'));for(const e of['pointerdown','pointermove','wheel','keydown','touchmove'])addEventListener(e,()=>busy=performance.now(),{passive:true});
 function frame(ms){if(!seen)return;if(small&&!RF.keep&&!goal&&!film&&!playing&&ms-busy>2500&&ms-last<47){pm=ms;return}if(style=='film'&&!still&&ms-last<46)return;if(style=='ink'&&!still&&ms-boil>140){boil=ms;U.seed.value=1+Math.floor(Math.random()*40)*.37}const dt=Math.min(.05,(ms-last)/1000);last=ms;if(!still)tm+=dt;
@@ -563,7 +565,7 @@ function frame(ms){if(!seen)return;if(small&&!RF.keep&&!goal&&!film&&!playing&&m
  wag.visible=year<1912&&year>=1836;run(wag,lap(3.4,100),1.5,1);
  cars.forEach((c,i)=>{c.visible=year>=1915+i*14;const d=i%2?1:-1;run(c,lap(10*d,i*57),d*1.55+(trol.visible?d*.5:0),d)});
  const wp=wg.attributes.position;for(let i=0;i<wp.count;i++)wp.setY(i,Math.sin(wp.getX(i)*.9+tm*1.1)*.05+Math.sin(wp.getZ(i)*.55-tm*1.7)*.08);wp.needsUpdate=true;wg.computeVertexNormals();
- dusk+=((duskOn?1:0)-dusk)*(still?1:Math.min(1,dt*1.6));const D=dusk;S.background.lerpColors(DAY,NIGHT,D);S.fog.color.copy(S.background);{const real=dome.visible;hemi.intensity=real?.75-.1*D:2.2-1.05*D;S.environmentIntensity=real?1.3-1.0*D:.25-.15*D;U1.night.value=D;dome.material.color.setRGB(1-.78*D,1-.8*D,1-.64*D);pools.visible=D>.03&&year>=1900;pools.material.opacity=.5*D;dome.position.set(cam.position.x,-2,cam.position.z)}hemi.color.lerpColors(HD,HN,D);sun.intensity=dome.visible?3.9-3.2*D:3.1-2.2*D;sun.color.lerpColors(SD,SN,D);fillL.intensity=dome.visible?.25:1.15-.95*D;glass.emissiveIntensity=.55+1.5*D;for(const m of signs)m.emissiveIntensity=.06+1.3*D;
+ dusk+=((duskOn?1:0)-dusk)*(still?1:Math.min(1,dt*1.6));const D=dusk;S.background.lerpColors(DAY,NIGHT,D);S.fog.color.copy(S.background);{const real=dome.visible;hemi.intensity=real?(small?2.9-1.75*D:.75-.1*D):2.2-1.05*D;S.environmentIntensity=real?1.3-1.0*D:.25-.15*D;if(small)water.material.envMapIntensity=1.3-1.0*D;U1.night.value=D;dome.material.color.setRGB(1-.78*D,1-.8*D,1-.64*D);pools.visible=D>.03&&year>=1900;pools.material.opacity=.5*D;dome.position.set(cam.position.x,-2,cam.position.z)}hemi.color.lerpColors(HD,HN,D);sun.intensity=dome.visible?3.9-3.2*D:3.1-2.2*D;sun.color.lerpColors(SD,SN,D);fillL.intensity=dome.visible?.25:1.15-.95*D;glass.emissiveIntensity=.55+1.5*D;for(const m of signs)m.emissiveIntensity=.06+1.3*D;
  lift+=((film?.13:innerWidth<=820&&!$('card').hidden?-.15:0)-lift)*(still?1:Math.min(1,dt*2));if(Math.abs(lift)>.001){const W=$('c').clientWidth,H=$('c').clientHeight;cam.setViewOffset(W,H,0,H*lift,W,H)}else if(cam.view?.enabled)cam.clearViewOffset();
  sail();boom(dt);ctl.update();{const d=cam.position.distanceTo(ctl.target),r=Math.round(Math.max(26,Math.min(130,d*.95))/8)*8,c=sun.shadow.camera,s=r/(sun.shadow.mapSize.x/2);v.copy(ctl.target).addScaledVector(v.clone().subVectors(ctl.target,cam.position).setY(0).normalize(),r*.25);v.x=Math.round(v.x/4)*4;v.z=Math.round(v.z/4)*4;v.y=0;sun.target.position.copy(v);sun.position.copy(v).add(SUN);if(c.right!=r){c.left=c.bottom=-r;c.right=c.top=r;c.near=1;c.far=420;c.updateProjectionMatrix();sun.shadow.normalBias=.02+r*.0009}}draw(ms);
  // Labels: the chosen place first, then the largest, skipping any that would overlap
